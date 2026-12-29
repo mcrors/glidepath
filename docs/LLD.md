@@ -1,6 +1,6 @@
 # Glidepath LLD
 
-This document records the low-level design for Glidepath. It follows the [PRD](PRD.md) and the [HDD](Glidepath%20HDD.md). The [LLD to-do](LLD-todo.md) tracks which items are decided.
+This document records the low-level design for Glidepath. It follows the [PRD](PRD.md) and the [HDD](HDD.md). The [LLD to-do](LLD-todo.md) tracks which items are decided.
 
 ## Money and price representation
 
