@@ -39,6 +39,12 @@ Track of the low-level design items. We discuss one item at a time. Record each 
 
 Ticket files are in `docs/M<n>/GP-<n>-<short-name>.md`. The GP number continues across milestones. A branch name starts with the ticket ID.
 
+When a ticket is complete, do these steps in the last commit of the ticket:
+
+1. Set the `Status` field in the ticket to `Done`.
+2. Rename the file with `git mv` to add `-DONE` before `.md`, for example `GP-1-go-module-and-value-DONE.md`.
+3. Update the link in the table below.
+
 | Ticket | Milestone | Title |
 | --- | --- | --- |
 | [GP-1](M1/GP-1-go-module-and-value.md) | M1 | Go module, Makefile and value package |
