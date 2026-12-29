@@ -1,13 +1,69 @@
-.PHONY: test check build
+.PHONY: test check build css dev vendor clean
+
+VERSION ?= $(shell git describe --tags --always --dirty 2>/dev/null || echo dev)
+
+# Pinned front-end tool and library versions.
+TAILWIND_VERSION := v4.3.5
+DAISYUI_VERSION  := v5.8.3
+HTMX_VERSION     := 2.0.11
+
+# The Tailwind standalone CLI for this machine. In the Docker build stage,
+# this is the build platform, not the target platform.
+UNAME_S := $(shell uname -s)
+UNAME_M := $(shell uname -m)
+ifeq ($(UNAME_S),Darwin)
+  TAILWIND_OS := macos
+else
+  TAILWIND_OS := linux
+endif
+ifneq (,$(filter $(UNAME_M),arm64 aarch64))
+  TAILWIND_ARCH := arm64
+else
+  TAILWIND_ARCH := x64
+endif
+TAILWIND := bin/tailwindcss-$(TAILWIND_VERSION)
+
+CSS_IN  := web/styles/input.css
+CSS_OUT := internal/web/static/app.css
+TEMPLATES := $(wildcard internal/web/templates/*.html)
 
 # Fast tests for use during development.
-test:
+test: $(CSS_OUT)
 	go test ./...
 
 # Full check before a commit.
-check:
+check: $(CSS_OUT)
 	go vet ./...
 	go test -race ./...
 
-build:
-	go build ./...
+build: $(CSS_OUT)
+	go build -ldflags "-X main.version=$(VERSION)" -o bin/glidepath ./cmd/glidepath
+
+css: $(CSS_OUT)
+
+$(CSS_OUT): $(TAILWIND) $(CSS_IN) web/styles/daisyui.mjs web/styles/daisyui-theme.mjs $(TEMPLATES)
+	$(TAILWIND) -i $(CSS_IN) -o $@ --minify
+
+$(TAILWIND):
+	mkdir -p bin
+	curl -fsSL -o $@ https://github.com/tailwindlabs/tailwindcss/releases/download/$(TAILWIND_VERSION)/tailwindcss-$(TAILWIND_OS)-$(TAILWIND_ARCH)
+	chmod +x $@
+
+# Runs Tailwind in watch mode and the app together. The CSS and templates
+# are embedded in the binary, so restart the app (Ctrl+C, make dev) to see
+# a change.
+dev: $(CSS_OUT)
+	mkdir -p tmp
+	trap 'kill 0' EXIT; \
+	$(TAILWIND) -i $(CSS_IN) -o $(CSS_OUT) --watch=always & \
+	GLIDEPATH_DB_PATH=tmp/glidepath.db go run -ldflags "-X main.version=$(VERSION)" ./cmd/glidepath
+
+# Downloads the pinned daisyUI and htmx files. Run it only to change a
+# version; the files are committed.
+vendor:
+	curl -fsSL -o web/styles/daisyui.mjs https://github.com/saadeghi/daisyui/releases/download/$(DAISYUI_VERSION)/daisyui.mjs
+	curl -fsSL -o web/styles/daisyui-theme.mjs https://github.com/saadeghi/daisyui/releases/download/$(DAISYUI_VERSION)/daisyui-theme.mjs
+	curl -fsSL -o internal/web/static/htmx.min.js https://unpkg.com/htmx.org@$(HTMX_VERSION)/dist/htmx.min.js
+
+clean:
+	rm -rf bin $(CSS_OUT)

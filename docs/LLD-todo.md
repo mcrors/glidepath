@@ -45,11 +45,17 @@ When a ticket is complete, do these steps in the last commit of the ticket:
 2. Rename the file with `git mv` to add `-DONE` before `.md`, for example `GP-1-go-module-and-value-DONE.md`.
 3. Update the link in the table below.
 
+To merge a complete ticket:
+
+1. Push the ticket branch.
+2. Merge it into `main` with `git merge --ff-only`, and push `main`.
+3. Delete the branch, local and on GitHub. `main` keeps all its commits, and each commit message starts with the ticket ID.
+
 | Ticket | Milestone | Title |
 | --- | --- | --- |
 | [GP-1](M1/GP-1-go-module-and-value-DONE.md) | M1 | Go module, Makefile and value package |
 | [GP-2](M1/GP-2-store-and-migrations-DONE.md) | M1 | Store, migrations and schema |
-| [GP-3](M1/GP-3-main-wiring.md) | M1 | Main wiring, health check and empty dashboard |
+| [GP-3](M1/GP-3-main-wiring-DONE.md) | M1 | Main wiring, health check and empty dashboard |
 | [GP-4](M1/GP-4-container-image.md) | M1 | Container image |
 | [GP-5](M1/GP-5-k3s-deploy.md) | M1 | k3s manifests and first deploy |
 

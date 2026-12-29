@@ -1,0 +1,39 @@
+{{define "layout"}}<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>{{template "title" .}} · Glidepath</title>
+  <link rel="stylesheet" href="/static/app.css">
+  <script src="/static/htmx.min.js" defer></script>
+</head>
+<body class="min-h-screen bg-base-200 flex flex-col">
+  <nav class="navbar bg-base-100 shadow-sm px-4">
+    <div class="flex-1">
+      <a href="/" class="text-xl font-semibold">Glidepath</a>
+    </div>
+    <ul class="menu menu-horizontal gap-1">
+      {{range .Nav}}
+      <li>
+        {{if .Ready}}
+        <a href="{{.Path}}" {{if .Active}}class="menu-active" aria-current="page"{{end}}>{{.Label}}</a>
+        {{else}}
+        <span class="menu-disabled" title="Coming soon">{{.Label}}</span>
+        {{end}}
+      </li>
+      {{end}}
+    </ul>
+  </nav>
+
+  <div id="flash" class="mx-auto w-full max-w-5xl px-4 pt-4"></div>
+
+  <main class="mx-auto w-full max-w-5xl flex-1 px-4 py-6">
+    {{template "content" .}}
+  </main>
+
+  <footer class="footer footer-center p-4 text-base-content/60 text-sm">
+    <p>Glidepath {{.Version}}</p>
+  </footer>
+</body>
+</html>
+{{end}}

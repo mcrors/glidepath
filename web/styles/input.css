@@ -1,0 +1,11 @@
+@import "tailwindcss" source(none);
+
+/* Scan the Go templates for class names. */
+@source "../../internal/web/templates";
+
+/* daisyUI is loaded from the committed .mjs files, so no npm is needed.
+   The page uses the light theme, or the dark theme when the system
+   setting is dark. */
+@plugin "./daisyui.mjs" {
+  themes: light --default, dark --prefersdark;
+}
