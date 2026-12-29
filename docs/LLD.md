@@ -511,7 +511,7 @@ The web layer validates each form before it calls the domain or the store. The d
 | Target % | 0 to 100. Maximum 2 decimals. |
 | Name, ticker, exchange | Not empty. The app changes ticker and exchange to upper case. |
 
-- **Decimal input.** The app accepts a comma or a point as the decimal mark, so `98,45` and `98.45` give the same value. It rejects thousands separators, because `1.000` is ambiguous.
+- **Decimal input.** The app accepts a comma or a point as the decimal mark, so `98,45` and `98.45` give the same value. It rejects input with two marks, such as `1.000,50` or `1,000.50`. It reads `1.000` as one euro, because a rule that rejects it also rejects a valid price with 3 decimals, such as `98.456`.
 - **Field errors.** The server returns the form again with the values that the owner typed, and a message under each field that is wrong. The status is `422`. By default, htmx 2 does not swap a `4xx` response, so the app sets `htmx.config.responseHandling` to swap `422`.
 - **Store errors.** The handler converts named store errors into plain messages. `ErrInUse` gives "This category still holds ETFs". `ErrDuplicate` gives "An ETF with this ticker and exchange already exists".
 - **Unexpected errors.** The handler logs the error and returns `500` with a short message. The header `HX-Retarget: #flash` sends the message to one banner at the top of each page. The row stays as it was.

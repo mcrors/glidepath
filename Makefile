@@ -1,0 +1,13 @@
+.PHONY: test check build
+
+# Fast tests for use during development.
+test:
+	go test ./...
+
+# Full check before a commit.
+check:
+	go vet ./...
+	go test -race ./...
+
+build:
+	go build ./...

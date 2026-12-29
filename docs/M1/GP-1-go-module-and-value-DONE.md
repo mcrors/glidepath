@@ -3,7 +3,7 @@
 | Field | Value |
 | --- | --- |
 | Milestone | M1, walking skeleton on k3s |
-| Status | Open |
+| Status | Done |
 | Branch | `GP-1-go-module-and-value` |
 | Depends on | None |
 

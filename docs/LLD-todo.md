@@ -47,7 +47,7 @@ When a ticket is complete, do these steps in the last commit of the ticket:
 
 | Ticket | Milestone | Title |
 | --- | --- | --- |
-| [GP-1](M1/GP-1-go-module-and-value.md) | M1 | Go module, Makefile and value package |
+| [GP-1](M1/GP-1-go-module-and-value-DONE.md) | M1 | Go module, Makefile and value package |
 | [GP-2](M1/GP-2-store-and-migrations.md) | M1 | Store, migrations and schema |
 | [GP-3](M1/GP-3-main-wiring.md) | M1 | Main wiring, health check and empty dashboard |
 | [GP-4](M1/GP-4-container-image.md) | M1 | Container image |
