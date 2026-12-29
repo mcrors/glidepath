@@ -35,6 +35,18 @@ Track of the low-level design items. We discuss one item at a time. Record each 
 | 18c | TLS for `glidepath.houli.eu` | Decided | Existing cert-manager and Traefik setup; copy the Ingress pattern from the other `houli.eu` apps |
 | 19 | Build order and milestones | Decided | M1 skeleton on k3s, M2 prices, M3 data entry (by 1 Feb 2027), M4 spread, M5 performance, M6 chart |
 
+## Tickets
+
+Ticket files are in `docs/M<n>/GP-<n>-<short-name>.md`. The GP number continues across milestones. A branch name starts with the ticket ID.
+
+| Ticket | Milestone | Title |
+| --- | --- | --- |
+| [GP-1](M1/GP-1-go-module-and-value.md) | M1 | Go module, Makefile and value package |
+| [GP-2](M1/GP-2-store-and-migrations.md) | M1 | Store, migrations and schema |
+| [GP-3](M1/GP-3-main-wiring.md) | M1 | Main wiring, health check and empty dashboard |
+| [GP-4](M1/GP-4-container-image.md) | M1 | Container image |
+| [GP-5](M1/GP-5-k3s-deploy.md) | M1 | k3s manifests and first deploy |
+
 ## Later versions
 
 - Fee-aware spread, for example a fixed fee for each order as a setting.
@@ -42,7 +54,7 @@ Track of the low-level design items. We discuss one item at a time. Record each 
 ## To verify during the build
 
 - EODHD client: test against the real API. Check the URL format, the field names, the `XETRA` exchange code and the number format in one real response before the client is final.
-- Backup: check that the Glidepath volume appears in the Longhorn backups. Do one restore test: restore to a new volume, start the app on it, check the dashboard.
+- Backup: check that the Glidepath volume appears in the Longhorn backups. Do one restore test at the end of M3, when the database holds the purchases: restore to a new volume, start the app on it, check the dashboard.
 
 - TLS: copy the Ingress or IngressRoute pattern from `homepage.houli.eu` or `grafana.houli.eu`. Check that `https://glidepath.houli.eu` shows a valid certificate.
 
