@@ -1,0 +1,55 @@
+# Glidepath LLD to-do
+
+Track of the low-level design items. We discuss one item at a time. Record each decision here in one line, then write the full text in the LLD.
+
+| # | Item | Status | Decision |
+| --- | --- | --- | --- |
+| 1 | Money and price representation | Decided | `int64` in units of 1/10,000 EUR for all amounts, fees and prices |
+| 2 | Date and time zone handling | Decided | Calendar dates as `YYYY-MM-DD` TEXT; "today" in `Europe/Berlin` |
+| 3 | Data model and SQLite schema | Decided | Four tables: categories, etfs, purchases, prices. Targets in basis points |
+| 4a | SQLite driver | Decided | `modernc.org/sqlite` (pure Go, no cgo); pragmas foreign_keys, WAL, busy_timeout |
+| 4b | Query layer | Decided | Plain `database/sql`, hand-written SQL; `Money` and `Date` implement Scanner/Valuer |
+| 4c | Migration tool | Decided | Custom runner: embedded numbered SQL files, `PRAGMA user_version`, forward only |
+| 5 | Go package layout | Decided | `cmd/glidepath` + `internal/{value,domain,store,prices,web}`; domain imports value only |
+| 6a | Spread: function signature and inputs | Decided | `Spread(amount, categories, etfs, units, latest) (SpreadResult, error)`; pure, no store calls |
+| 6b | Spread: meaning of "furthest below target" | Decided | Largest EUR gap, calculated again after each unit; ties go to the lower category ID |
+| 6c | Spread: which categories the leftover pass can use | Decided | Rule B: first category in gap order with gap > 0 whose unit fits; stop when none fits |
+| 6d | Spread: fees | Decided | v1 ignores fees; spread page shows a note to leave room for DEGIRO order fees |
+| 6e | Spread: error cases (no default, no price, targets not 100%) | Decided | 5 error cases, all returned together; "buys no units" is a warning |
+| 7a | Domain: performance (current figures) | Decided | `CalcPerformance(categories, etfs, purchases, latest)`; percentages in basis points; "–" when paid in is 0 |
+| 7b | Domain: value-over-time series | Decided | `ValueSeries(purchases, prices, today)`; every calendar day; carry last close; fall back to purchase price; no error |
+| 8 | Store interface | Decided | Concrete `*store.Store`, no interface; ctx on every method; named errors; tests use real SQLite |
+| 9 | Price source interface and EODHD client | Decided | `prices.Source` with `Closes(ctx, symbol, from, to)`; EODHD `/api/eod`, `close` field, `json.Number` |
+| 10 | Fetcher schedule, backfill and failure handling | Decided | Startup + 22:00 Berlin daily; backfill from first purchase when earlier than stored prices; 3 hourly retries for failed ETFs |
+| 11a | Pages and routes | Decided | Stdlib `ServeMux` (Go 1.22 patterns); 5 pages: dashboard `/`, spread, purchases, ETFs, categories |
+| 11b | htmx partial updates | Decided | htmx 2, no Alpine.js; spread on input (300 ms delay); inline row edit; full table body on add; OOB target banner |
+| 12 | Validation and error display | Decided | Web layer validates; comma or point decimal mark; 422 + form with messages; `HX-Retarget: #flash` for 500 |
+| 13a | CSS build: Tailwind and daisyUI | Decided | Tailwind v4 standalone CLI + daisyUI 5 `.mjs` files; `make css`; built CSS not committed; htmx vendored |
+| 13b | Chart library | Decided | Apache ECharts, vendored; series as JSON in a script tag; revisit if size or speed is a problem |
+| 14 | Configuration and secrets (EODHD API key) | Decided | Env vars only (`GLIDEPATH_*`); no key = fetcher off; fail fast on bad values; redact `api_token`; `time/tzdata` |
+| 15 | Logging and health checks | Decided | `log/slog` JSON to stdout; `/healthz` pings DB (liveness + readiness); graceful shutdown on SIGTERM |
+| 16 | Test strategy | Decided | Stdlib `testing` only; PRD examples as tests; fuzz `Spread` invariants; real SQLite in temp dir; `make check` with `-race` |
+| 17 | Container image and build | Decided | Two-stage Dockerfile; distroless static nonroot; buildx amd64 + arm64; version from `git describe` |
+| 18a | k3s manifests | Decided | Kustomize in `deploy/`; Longhorn RWO PVC; `Recreate`; Traefik ingress `glidepath.houli.eu`; Docker Hub image; Secret by hand |
+| 18b | Backup | Decided | Existing Longhorn recurring backup covers the volume; no backup code in Glidepath |
+| 18c | TLS for `glidepath.houli.eu` | Decided | Existing cert-manager and Traefik setup; copy the Ingress pattern from the other `houli.eu` apps |
+| 19 | Build order and milestones | Decided | M1 skeleton on k3s, M2 prices, M3 data entry (by 1 Feb 2027), M4 spread, M5 performance, M6 chart |
+
+## Later versions
+
+- Fee-aware spread, for example a fixed fee for each order as a setting.
+
+## To verify during the build
+
+- EODHD client: test against the real API. Check the URL format, the field names, the `XETRA` exchange code and the number format in one real response before the client is final.
+- Backup: check that the Glidepath volume appears in the Longhorn backups. Do one restore test: restore to a new volume, start the app on it, check the dashboard.
+
+- TLS: copy the Ingress or IngressRoute pattern from `homepage.houli.eu` or `grafana.houli.eu`. Check that `https://glidepath.houli.eu` shows a valid certificate.
+
+## Placeholders to fill
+
+- Docker Hub account name for the image `docker.io/<account>/glidepath`.
+
+## Constraints to keep in view
+
+- The EODHD free plan keeps one year of history. The backfill to March 2026 must run before March 2027.
