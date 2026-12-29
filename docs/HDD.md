@@ -6,7 +6,7 @@
 
 Glidepath runs as one Go binary on the homelab k3s cluster. It serves server-rendered HTML to a browser on the LAN and stores all data in SQLite.
 
-This document records the high-level design for the [Glidepath PRD](https://claude.ai/code/artifact/d0fa54d5-4159-4dbe-bbb9-818b753f589f). Lower-level choices, such as libraries, schemas and rollout settings, belong in a later design doc.
+This document records the high-level design for the [Glidepath PRD](PRD.md). Lower-level choices, such as libraries, schemas and rollout settings, belong in a later design doc.
 
 ## Design goals
 
