@@ -3,7 +3,7 @@
 | Field | Value |
 | --- | --- |
 | Milestone | M1, walking skeleton on k3s |
-| Status | Open |
+| Status | Done |
 | Branch | `GP-2-store-and-migrations` |
 | Depends on | GP-1 |
 

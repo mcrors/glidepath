@@ -19,6 +19,7 @@ Make a binary that starts, serves an empty dashboard with the final look, answer
 - A value that is not valid stops the app at startup with a clear message.
 - A missing `GLIDEPATH_EODHD_API_KEY` is not an error. The app logs one line that price fetch is off.
 - `main.go` imports `time/tzdata`.
+- `main.go` creates the parent folder of `GLIDEPATH_DB_PATH` with `os.MkdirAll` before it calls `store.Open`. SQLite creates the database file, but not its folder.
 
 ### Logging
 

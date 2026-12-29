@@ -91,6 +91,12 @@ The app sets these pragmas on each connection:
 | `journal_mode` | `WAL` | The fetcher can write while a page reads. |
 | `busy_timeout` | `5000` | A write waits up to 5 seconds for a lock and does not fail immediately. |
 
+The DSN sets the pragmas with `_pragma` parameters, so each new connection in the pool gets them. The DSN also sets `_txlock=immediate`:
+
+- **Effect.** Each transaction takes the write lock at `BEGIN`, not at its first write.
+- **Reason.** In the default deferred mode, a transaction that reads and then writes can fail with `SQLITE_BUSY` at once, if another connection writes in between. `busy_timeout` does not help in that case. With `immediate`, the transaction waits for the lock at `BEGIN`, and `busy_timeout` applies.
+- **Cost.** A read-only transaction also takes the write lock. The store uses transactions for writes only, so this cost does not apply.
+
 ## Query layer
 
 The store uses plain `database/sql` with hand-written SQL. The app has no ORM and no code generator.
