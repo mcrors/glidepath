@@ -1,6 +1,10 @@
-.PHONY: test check build css dev vendor clean
+.PHONY: test check build css tailwind dev vendor image image-local clean
 
 VERSION ?= $(shell git describe --tags --always --dirty 2>/dev/null || echo dev)
+
+# The image name. A move to another registry changes this line only.
+IMAGE     ?= docker.io/rhoulihan/glidepath
+PLATFORMS ?= linux/amd64,linux/arm64
 
 # Pinned front-end tool and library versions.
 TAILWIND_VERSION := v4.3.5
@@ -41,6 +45,8 @@ build: $(CSS_OUT)
 
 css: $(CSS_OUT)
 
+tailwind: $(TAILWIND)
+
 $(CSS_OUT): $(TAILWIND) $(CSS_IN) web/styles/daisyui.mjs web/styles/daisyui-theme.mjs $(TEMPLATES)
 	$(TAILWIND) -i $(CSS_IN) -o $@ --minify
 
@@ -64,6 +70,18 @@ vendor:
 	curl -fsSL -o web/styles/daisyui.mjs https://github.com/saadeghi/daisyui/releases/download/$(DAISYUI_VERSION)/daisyui.mjs
 	curl -fsSL -o web/styles/daisyui-theme.mjs https://github.com/saadeghi/daisyui/releases/download/$(DAISYUI_VERSION)/daisyui-theme.mjs
 	curl -fsSL -o internal/web/static/htmx.min.js https://unpkg.com/htmx.org@$(HTMX_VERSION)/dist/htmx.min.js
+
+# Builds both platforms and pushes them to the registry. A dirty working
+# tree would give a version that matches no commit, so it is refused.
+image:
+	@case "$(VERSION)" in *dirty*) echo "Commit your changes first: version $(VERSION) is dirty." >&2; exit 1;; esac
+	docker buildx build --platform $(PLATFORMS) --build-arg VERSION=$(VERSION) \
+		-t $(IMAGE):$(VERSION) --push .
+
+# Builds for this machine only and loads the image into the local Docker,
+# for a test with docker run. It pushes nothing.
+image-local:
+	docker buildx build --build-arg VERSION=$(VERSION) -t glidepath:$(VERSION) --load .
 
 clean:
 	rm -rf bin $(CSS_OUT)

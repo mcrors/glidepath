@@ -3,7 +3,7 @@
 | Field | Value |
 | --- | --- |
 | Milestone | M1, walking skeleton on k3s |
-| Status | Open |
+| Status | Code merged, checks not run |
 | Branch | `GP-4-container-image` |
 | Depends on | GP-3 |
 
@@ -20,7 +20,7 @@ Build a small multi-platform image of the app and push it to Docker Hub.
 - `make image`:
   1. Sets `VERSION` from `git describe --tags --always --dirty`.
   2. Runs `docker buildx build --platform linux/amd64,linux/arm64`.
-  3. Pushes `docker.io/<account>/glidepath:$VERSION`.
+  3. Pushes `docker.io/rhoulihan/glidepath:$VERSION`.
 - `IMAGE` in the `Makefile` holds the image name, so a later move to a registry in the cluster changes one line.
 
 ## Out of scope
@@ -38,9 +38,13 @@ Build a small multi-platform image of the app and push it to Docker Hub.
 6. The page footer shows the same version as the image tag.
 7. The app logs show no `api_token` value when the key is set.
 
-## Open before start
+## Remaining
 
-- The Docker Hub account name. It is in the "Placeholders to fill" list in the LLD to-do.
+The code is merged. Docker was not running at the time, so no acceptance criterion is checked yet. With Docker running:
+
+1. Run `make image-local` and check criteria 3 to 7 with `docker run`.
+2. Run `make image` on a clean commit and check criteria 1 and 2.
+3. Then set the status to `Done` and rename this file to `-DONE.md`.
 
 ## References
 

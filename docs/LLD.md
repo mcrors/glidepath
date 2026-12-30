@@ -666,7 +666,7 @@ Plain YAML files in `deploy/`, with a `kustomization.yaml`. Apply them with `kub
 - **Longhorn volume.** Longhorn replicates the volume across nodes, so the pod can move to a different node. The access mode stays `ReadWriteOnce`. SQLite needs a block device with correct file locks, and a `ReadWriteMany` volume uses NFS, which does not give them.
 - **`Recreate`, not `RollingUpdate`.** A rolling update starts the new pod before it stops the old one. Two pods then use one SQLite file, and the fetcher runs twice. `Recreate` stops the old pod first. The app is down for a few seconds during a deploy.
 - **Secret.** The repo does not contain the EODHD key. Create the Secret one time by hand with `kubectl create secret generic glidepath-eodhd --from-literal=api-key=...`. The Deployment refers to it by name.
-- **Image.** The image is on Docker Hub as `docker.io/<account>/glidepath:<version>`. The image contains no secrets, so a public repository is safe. The `images:` section of `kustomization.yaml` sets the registry in one line. A later move to a registry in the cluster changes that line only.
+- **Image.** The image is on Docker Hub as `docker.io/rhoulihan/glidepath:<version>`. The image contains no secrets, so a public repository is safe. The `images:` section of `kustomization.yaml` sets the registry in one line. A later move to a registry in the cluster changes that line only.
 
 ## Backup
 

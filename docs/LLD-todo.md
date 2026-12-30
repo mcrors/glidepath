@@ -58,6 +58,7 @@ To merge a complete ticket:
 | [GP-3](M1/GP-3-main-wiring-DONE.md) | M1 | Main wiring, health check and empty dashboard |
 | [GP-4](M1/GP-4-container-image.md) | M1 | Container image |
 | [GP-5](M1/GP-5-k3s-deploy.md) | M1 | k3s manifests and first deploy |
+| [GP-6](M1/GP-6-ci-cd-pipeline.md) | M1 | CI/CD pipeline in Jenkins |
 
 ## Later versions
 
@@ -72,7 +73,7 @@ To merge a complete ticket:
 
 ## Placeholders to fill
 
-- Docker Hub account name for the image `docker.io/<account>/glidepath`.
+None.
 
 ## Constraints to keep in view
 
