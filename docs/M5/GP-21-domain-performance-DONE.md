@@ -3,7 +3,7 @@
 | Field | Value |
 | --- | --- |
 | Milestone | M5, performance |
-| Status | Open |
+| Status | Done |
 | Branch | `GP-21-domain-performance` |
 | Depends on | GP-18 |
 

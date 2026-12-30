@@ -269,17 +269,19 @@ type Purchase struct {
 }
 
 type Figures struct {
-    PaidIn value.Money // Σ (units × price + fee)
-    Value  value.Money // units held × latest close
-    Gain   value.Money // Value − PaidIn
-    GainBP int64       // Gain ÷ PaidIn, in basis points: −25 = −0.25%
+    PaidIn    value.Money // Σ (units × price + fee)
+    Value     value.Money // units held × latest close
+    Gain      value.Money // Value − PaidIn
+    GainBP    int64       // Gain ÷ PaidIn, in basis points: −25 = −0.25%
+    HasGainBP bool        // false when PaidIn is zero
 }
 
 type CategoryPerformance struct {
-    CategoryID   int64
+    CategoryID    int64
     Figures
-    AllocationBP int64 // Value ÷ total value
-    TargetBP     int64
+    AllocationBP  int64 // Value ÷ total value
+    HasAllocation bool  // false when the total value is zero
+    TargetBP      int64
 }
 
 type ETFPerformance struct {
@@ -305,8 +307,8 @@ func CalcPerformance(
 
 - **Value.** The value uses the latest stored close for each ETF, not a price for "today". The page shows the price date next to each ETF.
 - **Percentages.** Gain % and allocation % are basis points, as targets are. The page shows them with 2 decimals, for example −0.25%. Division rounds half away from zero.
-- **Paid in of zero.** Gain % has no meaning when paid in is zero. The page shows "–" in that case.
-- **Error.** An ETF with units held and no stored price is an error. The value is unknown without a price.
+- **Paid in of zero.** Gain % has no meaning when paid in is zero. `HasGainBP` is false, and the page shows "–". With a total value of zero, `HasAllocation` is false for the same reason.
+- **Error.** An ETF with units held and no stored price gives a `*PerformanceError` with the IDs of those ETFs. The value is unknown without a price.
 - **Test.** The PRD September example is a unit test: paid in €200, value €199.50, gain −€0.50, gain % −25 bp.
 
 ## Domain: value over time
