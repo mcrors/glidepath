@@ -5,7 +5,51 @@
 
 /* daisyUI is loaded from the committed .mjs files, so no npm is needed.
    The page uses the light theme, or the dark theme when the system
-   setting is dark. */
+   setting is dark. The theme button in the nav bar can override the
+   system setting; see static/theme.js. */
 @plugin "./daisyui.mjs" {
   themes: light --default, dark --prefersdark;
+}
+
+/* Shade option C: a darker page background, so the cards stand out. The
+   built-in themes keep all their other colors. */
+@plugin "./daisyui-theme.mjs" {
+  name: "light";
+  default: true;
+  --color-base-200: oklch(91% 0.012 255);
+  --color-base-300: oklch(86% 0.014 255);
+}
+
+@plugin "./daisyui-theme.mjs" {
+  name: "dark";
+  prefersdark: true;
+  --color-base-100: oklch(28% 0.018 252);
+  --color-base-200: oklch(13% 0.01 254);
+  --color-base-300: oklch(10% 0.008 254);
+}
+
+/* The active nav item uses the primary color. The daisyUI default, the
+   neutral color, is almost the same as the dark nav bar. */
+.menu {
+  --menu-active-bg: var(--color-primary);
+  --menu-active-fg: var(--color-primary-content);
+}
+
+/* The theme button shows a sun in light mode and a moon in dark mode. */
+.theme-icon-dark {
+  display: none;
+}
+[data-theme="dark"] .theme-icon-light {
+  display: none;
+}
+[data-theme="dark"] .theme-icon-dark {
+  display: inline;
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme]) .theme-icon-light {
+    display: none;
+  }
+  :root:not([data-theme]) .theme-icon-dark {
+    display: inline;
+  }
 }

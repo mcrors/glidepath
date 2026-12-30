@@ -72,6 +72,7 @@ To merge a complete ticket:
 | [GP-17](M3/GP-17-ticker-check-DONE.md) | M3 | Check the ticker with EODHD when an ETF is added |
 | [GP-18](M4/GP-18-domain-spread-DONE.md) | M4 | Domain spread |
 | [GP-19](M4/GP-19-spread-page-DONE.md) | M4 | Spread page (US4) |
+| [GP-20](M4/GP-20-theme-DONE.md) | M4 | Theme shades and a light or dark mode button |
 
 ## Later versions
 

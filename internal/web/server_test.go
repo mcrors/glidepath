@@ -226,3 +226,21 @@ func TestLayoutHasHTMXConfig(t *testing.T) {
 		}
 	}
 }
+
+func TestThemeSwitch(t *testing.T) {
+	h, _, _ := newTestServer(t)
+	body := get(h, "/").Body.String()
+	// theme.js loads with no defer, before htmx, so a saved choice
+	// applies before the page paints.
+	theme := strings.Index(body, `<script src="/static/theme.js"></script>`)
+	htmx := strings.Index(body, `src="/static/htmx.min.js"`)
+	if theme < 0 || theme > htmx {
+		t.Error("theme.js does not load first, with no defer")
+	}
+	assertContains(t, body, `onclick="glidepathToggleTheme()"`, "theme-icon-light", "theme-icon-dark")
+
+	rec := get(h, "/static/theme.js")
+	if rec.Code != http.StatusOK || !strings.Contains(rec.Body.String(), "glidepathToggleTheme") {
+		t.Errorf("/static/theme.js: status %d", rec.Code)
+	}
+}
