@@ -3,3 +3,4 @@
 bin/
 tmp/
 internal/web/static/app.css
+.env

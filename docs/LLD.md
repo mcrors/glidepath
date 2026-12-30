@@ -437,7 +437,7 @@ The app uses the standard library `net/http.ServeMux` with no router library. Si
 
 | Page | Path | Stories |
 | --- | --- | --- |
-| Dashboard (home screen) | `/` | US5 performance, US6 chart, price status |
+| Dashboard (home screen) | `/` | US5 performance, US6 chart, price status card |
 | Spread | `/spread` | US4 |
 | Purchases | `/purchases` | US3 |
 | ETFs | `/etfs` | US2 |
@@ -691,7 +691,7 @@ The EODHD free plan loses the March 2026 prices in March 2027. The fetcher must 
 | # | Milestone | Content |
 | --- | --- | --- |
 | M1 | Walking skeleton on k3s | `go.mod`, `Makefile`, `value` package, migration runner, schema, config, `/healthz`, an empty dashboard page. Dockerfile, manifests, Longhorn volume, TLS. |
-| M2 | Prices | EODHD client tested against the real API, fetcher, price status on the dashboard. |
+| M2 | Prices | EODHD client tested against the real API, fetcher, price status card on the dashboard. |
 | M3 | Data entry | US1 categories, US2 ETFs, US3 purchases. The owner enters the holdings, and the fetcher does the backfill. |
 | M4 | Spread | Domain `Spread` with tests, then US4. |
 | M5 | Performance | Domain `CalcPerformance` with tests, then US5. |

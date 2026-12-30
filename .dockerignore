@@ -9,3 +9,4 @@ docs/
 .DS_Store
 # The build stage makes its own copy.
 internal/web/static/app.css
+.env
