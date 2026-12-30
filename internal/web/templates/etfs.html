@@ -1,0 +1,113 @@
+{{define "title"}}ETFs{{end}}
+
+{{define "content"}}
+<h1 class="text-2xl font-semibold mb-6">ETFs</h1>
+
+{{if not .Add.Categories}}
+<div role="alert" class="alert alert-info">
+  <span>Add a category first. Each ETF belongs to one category.</span>
+  <a href="/categories" class="btn btn-sm">Categories</a>
+</div>
+{{else}}
+<div class="grid gap-6">
+  <div class="card bg-base-100 shadow-sm">
+    <div class="card-body">
+      {{template "etf-table" .Table}}
+      <p class="text-sm text-base-content/60">The default ETF of each category gets the new money in the spread.</p>
+    </div>
+  </div>
+
+  <div class="card bg-base-100 shadow-sm">
+    <div class="card-body">
+      <h2 class="card-title">Add an ETF</h2>
+      {{template "etf-form" .Add}}
+    </div>
+  </div>
+</div>
+{{end}}
+{{end}}
+
+{{/* Add, save and set default replace this whole container. A response
+     must not start with a <tr> and then carry an out-of-band element: the
+     HTML parser moves elements that follow table rows. */}}
+{{define "etf-table"}}
+<div id="etf-table" class="overflow-x-auto">
+  <table class="table">
+    <thead>
+      <tr><th>Ticker</th><th>Name</th><th>Exchange</th><th>Category</th><th></th></tr>
+    </thead>
+    <tbody>
+      {{range .Rows}}{{template "etf-row" .}}{{else}}
+      <tr><td colspan="5" class="text-base-content/60">No ETFs yet</td></tr>
+      {{end}}
+    </tbody>
+  </table>
+</div>
+{{end}}
+
+{{define "etf-row"}}
+<tr id="etf-{{.ID}}">
+  <td class="font-mono font-semibold">{{.Ticker}}</td>
+  <td>{{.Name}}</td>
+  <td class="font-mono">{{.Exchange}}</td>
+  <td>{{.Category}} {{if .IsDefault}}<span class="badge badge-primary badge-sm ml-1">Default</span>{{end}}</td>
+  <td class="text-right whitespace-nowrap">
+    <button class="btn btn-ghost btn-xs" hx-get="/etfs/{{.ID}}/edit" hx-target="closest tr" hx-swap="outerHTML">Edit</button>
+    {{if not .IsDefault}}
+    <button class="btn btn-ghost btn-xs" hx-post="/etfs/{{.ID}}/default" hx-target="#etf-table" hx-swap="outerHTML">Set default</button>
+    {{end}}
+  </td>
+</tr>
+{{end}}
+
+{{define "category-select"}}
+<select name="category" aria-label="Category" class="select{{if .Errors.category}} select-error{{end}}">
+  <option value="" {{if not .CategoryID}}selected{{end}} disabled>Category</option>
+  {{$selected := .CategoryID}}
+  {{range .Categories}}
+  <option value="{{.ID}}" {{if eq .ID $selected}}selected{{end}}>{{.Name}}</option>
+  {{end}}
+</select>
+{{with .Errors.category}}<p class="text-error text-xs mt-1">{{.}}</p>{{end}}
+{{end}}
+
+{{define "etf-edit-row"}}
+<tr id="etf-{{.ID}}">
+  <td>
+    <input name="ticker" value="{{.Ticker}}" aria-label="Ticker" class="input input-sm w-24 font-mono uppercase{{if .Errors.ticker}} input-error{{end}}">
+    {{with .Errors.ticker}}<p class="text-error text-xs mt-1">{{.}}</p>{{end}}
+  </td>
+  <td>
+    <input name="name" value="{{.Name}}" aria-label="Name" class="input input-sm w-full{{if .Errors.name}} input-error{{end}}">
+    {{with .Errors.name}}<p class="text-error text-xs mt-1">{{.}}</p>{{end}}
+  </td>
+  <td>
+    <input name="exchange" value="{{.Exchange}}" aria-label="Exchange" class="input input-sm w-24 font-mono uppercase{{if .Errors.exchange}} input-error{{end}}">
+    {{with .Errors.exchange}}<p class="text-error text-xs mt-1">{{.}}</p>{{end}}
+  </td>
+  <td>{{template "category-select" .}}</td>
+  <td class="text-right whitespace-nowrap">
+    <button class="btn btn-primary btn-xs" hx-put="/etfs/{{.ID}}" hx-include="closest tr" hx-target="#etf-table" hx-swap="outerHTML">Save</button>
+    <button class="btn btn-ghost btn-xs" hx-get="/etfs/{{.ID}}" hx-target="closest tr" hx-swap="outerHTML">Cancel</button>
+  </td>
+</tr>
+{{end}}
+
+{{define "etf-form"}}
+<form id="etf-add-form"{{if .OOB}} hx-swap-oob="true"{{end}} hx-post="/etfs" hx-target="#etf-table" hx-swap="outerHTML" class="flex flex-wrap items-start gap-3">
+  <div>
+    <input name="ticker" value="{{.Ticker}}" placeholder="Ticker, such as VWCE" aria-label="Ticker" class="input w-44 font-mono uppercase{{if .Errors.ticker}} input-error{{end}}">
+    {{with .Errors.ticker}}<p class="text-error text-sm mt-1">{{.}}</p>{{end}}
+  </div>
+  <div>
+    <input name="name" value="{{.Name}}" placeholder="Name" aria-label="Name" class="input{{if .Errors.name}} input-error{{end}}">
+    {{with .Errors.name}}<p class="text-error text-sm mt-1">{{.}}</p>{{end}}
+  </div>
+  <div>
+    <input name="exchange" value="{{.Exchange}}" placeholder="Exchange" aria-label="Exchange" class="input w-28 font-mono uppercase{{if .Errors.exchange}} input-error{{end}}">
+    {{with .Errors.exchange}}<p class="text-error text-sm mt-1">{{.}}</p>{{end}}
+  </div>
+  <div>{{template "category-select" .}}</div>
+  <button class="btn btn-primary">Add</button>
+</form>
+{{end}}

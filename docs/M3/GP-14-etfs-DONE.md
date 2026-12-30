@@ -3,7 +3,7 @@
 | Field | Value |
 | --- | --- |
 | Milestone | M3, data entry |
-| Status | Open |
+| Status | Done |
 | Branch | `GP-14-etfs` |
 | Depends on | GP-13 |
 

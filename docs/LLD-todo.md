@@ -66,7 +66,7 @@ To merge a complete ticket:
 | [GP-11](M2/GP-11-price-status-DONE.md) | M2 | Price status card |
 | [GP-12](M3/GP-12-form-foundation-DONE.md) | M3 | Form foundation |
 | [GP-13](M3/GP-13-categories-DONE.md) | M3 | Categories page (US1) |
-| [GP-14](M3/GP-14-etfs.md) | M3 | ETFs page (US2) |
+| [GP-14](M3/GP-14-etfs-DONE.md) | M3 | ETFs page (US2) |
 | [GP-15](M3/GP-15-purchases.md) | M3 | Purchases page (US3) |
 | [GP-16](M3/GP-16-live-data-entry.md) | M3 | Live data entry and restore test |
 | [GP-17](M3/GP-17-ticker-check.md) | M3 | Check the ticker with EODHD when an ETF is added |

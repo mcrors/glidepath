@@ -75,4 +75,4 @@ The rules from the LLD:
 - [PRD: US3 Log a purchase](../PRD.md#user-stories)
 - [LLD: Validation and error display](../LLD.md#validation-and-error-display)
 - [LLD: Pages and routes](../LLD.md#pages-and-routes)
-- [GP-14 ETFs page](GP-14-etfs.md)
+- [GP-14 ETFs page](GP-14-etfs-DONE.md)

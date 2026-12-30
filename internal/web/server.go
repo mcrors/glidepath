@@ -34,6 +34,11 @@ type Store interface {
 	DeleteCategory(ctx context.Context, id int64) error
 
 	ListETFs(ctx context.Context) ([]domain.ETF, error)
+	GetETF(ctx context.Context, id int64) (domain.ETF, error)
+	CreateETF(ctx context.Context, e domain.ETF) (int64, error)
+	UpdateETF(ctx context.Context, e domain.ETF) error
+	SetDefaultETF(ctx context.Context, id int64) error
+
 	LatestPrices(ctx context.Context) (map[int64]domain.Price, error)
 }
 
@@ -73,7 +78,7 @@ type Server struct {
 
 // New parses the templates and returns the HTTP handler of the app.
 func New(opts Options) (http.Handler, error) {
-	pages, shared, err := parseTemplates("dashboard", "categories")
+	pages, shared, err := parseTemplates("dashboard", "categories", "etfs")
 	if err != nil {
 		return nil, err
 	}
@@ -111,6 +116,12 @@ func (s *Server) routes() http.Handler {
 	mux.HandleFunc("GET /categories/{id}/edit", s.editCategoryRow)
 	mux.HandleFunc("PUT /categories/{id}", s.updateCategory)
 	mux.HandleFunc("DELETE /categories/{id}", s.deleteCategory)
+	mux.HandleFunc("GET /etfs", s.listETFs)
+	mux.HandleFunc("POST /etfs", s.createETF)
+	mux.HandleFunc("GET /etfs/{id}", s.etfRow)
+	mux.HandleFunc("GET /etfs/{id}/edit", s.editETFRow)
+	mux.HandleFunc("PUT /etfs/{id}", s.updateETF)
+	mux.HandleFunc("POST /etfs/{id}/default", s.setDefaultETF)
 	mux.HandleFunc("GET /healthz", s.healthz)
 	mux.Handle("GET /static/", http.StripPrefix("/static/", http.FileServerFS(static)))
 	return mux
@@ -135,7 +146,7 @@ func (s *Server) newPageData(activePath string) pageData {
 		{Label: "Dashboard", Path: "/", Ready: true},
 		{Label: "Spread", Path: "/spread"},
 		{Label: "Purchases", Path: "/purchases"},
-		{Label: "ETFs", Path: "/etfs"},
+		{Label: "ETFs", Path: "/etfs", Ready: true},
 		{Label: "Categories", Path: "/categories", Ready: true},
 	}
 	for i := range nav {

@@ -59,5 +59,5 @@ Before the code is final, use 1 live call to see the EODHD answer for a symbol t
 ## References
 
 - [GP-09 EODHD client](../M2/GP-09-eodhd-client-DONE.md)
-- [GP-14 ETFs page](GP-14-etfs.md)
+- [GP-14 ETFs page](GP-14-etfs-DONE.md)
 - [LLD to-do: Constraints to keep in view](../LLD-todo.md#constraints-to-keep-in-view)
