@@ -3,7 +3,7 @@
 | Field | Value |
 | --- | --- |
 | Milestone | M3, data entry |
-| Status | Open |
+| Status | Done |
 | Branch | `GP-15-purchases` |
 | Depends on | GP-14 |
 

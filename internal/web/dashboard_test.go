@@ -151,3 +151,16 @@ func TestPriceCardFetchOff(t *testing.T) {
 	assertContains(t, card, "Price fetch is off: no EODHD API key", "€172.1600")
 	assertNotContains(t, card, "Last fetch", "No fetch yet")
 }
+
+func TestDashboardPurchasesCard(t *testing.T) {
+	body := wantStatus(t, get(dashboardServer(t, nil, seedETFs...), "/"), http.StatusOK)
+	assertContains(t, body, "No purchases yet")
+
+	h := dashboardServer(t, nil, append(seedETFs,
+		"INSERT INTO purchases (etf_id, date, units, price, fee) VALUES (1, '2026-03-02', 10, 984567, 0)",
+		"INSERT INTO purchases (etf_id, date, units, price, fee) VALUES (2, '2026-03-02', 5, 984567, 0)",
+	)...)
+	body = wantStatus(t, get(h, "/"), http.StatusOK)
+	assertContains(t, body, "2 purchases logged", `href="/purchases" class="btn`)
+	assertNotContains(t, body, "No purchases yet")
+}

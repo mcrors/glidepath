@@ -39,6 +39,12 @@ type Store interface {
 	UpdateETF(ctx context.Context, e domain.ETF) error
 	SetDefaultETF(ctx context.Context, id int64) error
 
+	ListPurchases(ctx context.Context) ([]domain.Purchase, error)
+	GetPurchase(ctx context.Context, id int64) (domain.Purchase, error)
+	CreatePurchase(ctx context.Context, p domain.Purchase) (int64, error)
+	UpdatePurchase(ctx context.Context, p domain.Purchase) error
+	DeletePurchase(ctx context.Context, id int64) error
+
 	LatestPrices(ctx context.Context) (map[int64]domain.Price, error)
 }
 
@@ -78,7 +84,7 @@ type Server struct {
 
 // New parses the templates and returns the HTTP handler of the app.
 func New(opts Options) (http.Handler, error) {
-	pages, shared, err := parseTemplates("dashboard", "categories", "etfs")
+	pages, shared, err := parseTemplates("dashboard", "categories", "etfs", "purchases")
 	if err != nil {
 		return nil, err
 	}
@@ -122,6 +128,12 @@ func (s *Server) routes() http.Handler {
 	mux.HandleFunc("GET /etfs/{id}/edit", s.editETFRow)
 	mux.HandleFunc("PUT /etfs/{id}", s.updateETF)
 	mux.HandleFunc("POST /etfs/{id}/default", s.setDefaultETF)
+	mux.HandleFunc("GET /purchases", s.listPurchases)
+	mux.HandleFunc("POST /purchases", s.createPurchase)
+	mux.HandleFunc("GET /purchases/{id}", s.purchaseRow)
+	mux.HandleFunc("GET /purchases/{id}/edit", s.editPurchaseRow)
+	mux.HandleFunc("PUT /purchases/{id}", s.updatePurchase)
+	mux.HandleFunc("DELETE /purchases/{id}", s.deletePurchase)
 	mux.HandleFunc("GET /healthz", s.healthz)
 	mux.Handle("GET /static/", http.StripPrefix("/static/", http.FileServerFS(static)))
 	return mux
@@ -145,7 +157,7 @@ func (s *Server) newPageData(activePath string) pageData {
 	nav := []navItem{
 		{Label: "Dashboard", Path: "/", Ready: true},
 		{Label: "Spread", Path: "/spread"},
-		{Label: "Purchases", Path: "/purchases"},
+		{Label: "Purchases", Path: "/purchases", Ready: true},
 		{Label: "ETFs", Path: "/etfs", Ready: true},
 		{Label: "Categories", Path: "/categories", Ready: true},
 	}

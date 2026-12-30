@@ -6,10 +6,18 @@
 <div class="grid gap-6">
   <div class="card bg-base-100 shadow-sm">
     <div class="card-body items-center text-center py-12">
+      {{if .Purchases}}
+      <h2 class="card-title">{{.Purchases}} purchase{{if gt .Purchases 1}}s{{end}} logged</h2>
+      <p class="text-base-content/70">
+        Performance and the value chart come in a later version.
+      </p>
+      <a href="/purchases" class="btn btn-sm mt-2">Purchases</a>
+      {{else}}
       <h2 class="card-title">No purchases yet</h2>
       <p class="text-base-content/70">
         Add your categories, ETFs and purchases to see performance and value over time.
       </p>
+      {{end}}
     </div>
   </div>
 

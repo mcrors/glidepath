@@ -2,14 +2,13 @@ package web
 
 import (
 	"net/http"
-
-	"github.com/mcrors/glidepath/internal/value"
 )
 
 // dashboardData is the data of the dashboard page.
 type dashboardData struct {
 	pageData
-	Prices priceStatusCard
+	Purchases int // the number of purchases; performance comes in M5
+	Prices    priceStatusCard
 }
 
 // priceStatusCard shows how current the stored prices are, and whether
@@ -35,9 +34,15 @@ func (s *Server) dashboard(w http.ResponseWriter, r *http.Request) {
 		s.serverError(w, r, err)
 		return
 	}
+	purchases, err := s.store.ListPurchases(r.Context())
+	if err != nil {
+		s.serverError(w, r, err)
+		return
+	}
 	s.page(w, r, "dashboard", "price-status", dashboardData{
-		pageData: s.newPageData("/"),
-		Prices:   card,
+		pageData:  s.newPageData("/"),
+		Purchases: len(purchases),
+		Prices:    card,
 	})
 }
 
@@ -72,10 +77,4 @@ func (s *Server) priceStatusCard(r *http.Request) (priceStatusCard, error) {
 	}
 	card.Failures = status.Failures
 	return card, nil
-}
-
-// formatPrice shows a price per unit with 4 decimals, as DEGIRO and EODHD
-// can have more than 2.
-func formatPrice(m value.Money) string {
-	return "€" + m.Format(4)
 }
