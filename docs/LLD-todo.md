@@ -73,10 +73,13 @@ To merge a complete ticket:
 | [GP-18](M4/GP-18-domain-spread-DONE.md) | M4 | Domain spread |
 | [GP-19](M4/GP-19-spread-page-DONE.md) | M4 | Spread page (US4) |
 | [GP-20](M4/GP-20-theme-DONE.md) | M4 | Theme shades and a light or dark mode button |
+| [GP-21](M5/GP-21-domain-performance.md) | M5 | Domain performance |
+| [GP-22](M5/GP-22-dashboard-performance.md) | M5 | Performance on the dashboard (US5) |
 
 ## Later versions
 
 - Fee-aware spread, for example a fixed fee for each order as a setting.
+- Allocation pie charts on the dashboard: "Now" and "Target" next to each other, with a shared legend. CSS `conic-gradient`, or ECharts if tooltips are wanted.
 - E2E test in Jenkins against the real EODHD API, after GP-6. It shares the one EODHD key with the live app, so keep it to 1 call for each run.
 
 ## To verify during the build
