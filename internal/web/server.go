@@ -46,7 +46,14 @@ type Store interface {
 	DeletePurchase(ctx context.Context, id int64) error
 
 	LatestPrices(ctx context.Context) (map[int64]domain.Price, error)
+	SavePrices(ctx context.Context, etfID int64, prices []domain.Price) (int, error)
+	ReplacePrices(ctx context.Context, etfID int64, prices []domain.Price) error
 }
+
+// PriceCheck gets the recent prices of a symbol from the price source.
+// It returns domain.ErrUnknownSymbol if the source does not know the
+// symbol.
+type PriceCheck func(ctx context.Context, ticker, exchange string) ([]domain.Price, error)
 
 // FetchStatus is the result of the last price fetch run.
 type FetchStatus struct {
@@ -69,6 +76,9 @@ type Options struct {
 	// FetchStatus returns the status of the price fetcher. It is nil when
 	// price fetch is off, because the app has no EODHD API key.
 	FetchStatus func() FetchStatus
+	// PriceCheck checks the symbol of a new or changed ETF. It is nil when
+	// price fetch is off.
+	PriceCheck PriceCheck
 }
 
 // Server holds the parsed templates and the dependencies of the handlers.
@@ -78,6 +88,7 @@ type Server struct {
 	version     string
 	loc         *time.Location
 	fetchStatus func() FetchStatus
+	priceCheck  PriceCheck
 	pages       map[string]*template.Template // layout, shared partials and one page
 	shared      *template.Template            // shared partials only, such as "flash"
 }
@@ -98,6 +109,7 @@ func New(opts Options) (http.Handler, error) {
 		version:     opts.Version,
 		loc:         loc,
 		fetchStatus: opts.FetchStatus,
+		priceCheck:  opts.PriceCheck,
 		pages:       pages,
 		shared:      shared,
 	}

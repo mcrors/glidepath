@@ -14,8 +14,10 @@ import (
 	"time"
 	_ "time/tzdata" // distroless and scratch images have no time zone files
 
+	"github.com/mcrors/glidepath/internal/domain"
 	"github.com/mcrors/glidepath/internal/prices"
 	"github.com/mcrors/glidepath/internal/store"
+	"github.com/mcrors/glidepath/internal/value"
 	"github.com/mcrors/glidepath/internal/web"
 )
 
@@ -64,14 +66,17 @@ func run() error {
 		}
 	}()
 
-	// fetchStatus stays nil when price fetch is off.
+	// fetchStatus and priceCheck stay nil when price fetch is off.
 	var fetchStatus func() web.FetchStatus
+	var priceCheck web.PriceCheck
 	if cfg.EODHDKey != "" {
-		fetcher, stopFetcher := startFetcher(cfg, st, log)
+		source := prices.NewEODHD(cfg.EODHDKey)
+		fetcher, stopFetcher := startFetcher(cfg, st, source, log)
 		// Deferred after st.Close, so it runs first: the fetcher stops
 		// before the database closes.
 		defer stopFetcher()
 		fetchStatus = func() web.FetchStatus { return toWebStatus(fetcher.Status()) }
+		priceCheck = newPriceCheck(source, cfg.Location)
 	}
 
 	handler, err := web.New(web.Options{
@@ -80,6 +85,7 @@ func run() error {
 		Version:     version,
 		Location:    cfg.Location,
 		FetchStatus: fetchStatus,
+		PriceCheck:  priceCheck,
 	})
 	if err != nil {
 		return err
@@ -117,10 +123,10 @@ func run() error {
 
 // startFetcher runs the price fetcher in a goroutine. The returned
 // function cancels it and waits until it returns.
-func startFetcher(cfg config, st *store.Store, log *slog.Logger) (*prices.Fetcher, func()) {
+func startFetcher(cfg config, st *store.Store, source prices.Source, log *slog.Logger) (*prices.Fetcher, func()) {
 	fetcher := prices.NewFetcher(prices.Options{
 		Store:    st,
-		Source:   prices.NewEODHD(cfg.EODHDKey),
+		Source:   source,
 		Location: cfg.Location,
 		Hour:     cfg.FetchTime.Hour,
 		Minute:   cfg.FetchTime.Minute,
@@ -149,4 +155,17 @@ func toWebStatus(s prices.Status) web.FetchStatus {
 		out.Failures = append(out.Failures, web.FetchFailure{Ticker: f.Ticker, Err: f.Err})
 	}
 	return out
+}
+
+// priceCheckDays is how far back the symbol check looks. 14 days always
+// hold some trading days, also around the Christmas holidays.
+const priceCheckDays = 14
+
+// newPriceCheck returns the symbol check for the web layer: the prices of
+// the last 14 days, up to today in loc. It uses 1 EODHD call.
+func newPriceCheck(source prices.Source, loc *time.Location) web.PriceCheck {
+	return func(ctx context.Context, ticker, exchange string) ([]domain.Price, error) {
+		to := value.DateOf(time.Now().In(loc))
+		return source.ClosingPrices(ctx, prices.Symbol{Ticker: ticker, Exchange: exchange}, to.AddDays(-priceCheckDays), to)
+	}
 }

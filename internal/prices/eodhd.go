@@ -66,6 +66,11 @@ func (c *EODHD) fetch(ctx context.Context, s Symbol, from, to value.Date) ([]byt
 	}
 	defer resp.Body.Close()
 
+	if resp.StatusCode == http.StatusNotFound {
+		// EODHD answers 404 "Ticker Not Found." for a symbol it does not
+		// know. See testdata/eodhd_not_found.txt.
+		return nil, fmt.Errorf("eodhd %s: %w", s, domain.ErrUnknownSymbol)
+	}
 	if resp.StatusCode != http.StatusOK {
 		snippet, _ := io.ReadAll(io.LimitReader(resp.Body, 200))
 		return nil, c.redact(fmt.Errorf("eodhd %s: status %d: %s",

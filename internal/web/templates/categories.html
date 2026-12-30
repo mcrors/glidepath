@@ -54,11 +54,11 @@
 <tr id="category-{{.ID}}">
   <td>
     <input name="name" value="{{.Name}}" aria-label="Name" class="input input-sm w-full{{if .Errors.name}} input-error{{end}}">
-    {{with .Errors.name}}<p class="text-error text-xs mt-1">{{.}}</p>{{end}}
+    {{template "field-error" .Errors.name}}
   </td>
   <td class="text-right">
     <input name="target" value="{{.Target}}" aria-label="Target %" inputmode="decimal" class="input input-sm w-24 text-right font-mono{{if .Errors.target}} input-error{{end}}">
-    {{with .Errors.target}}<p class="text-error text-xs mt-1">{{.}}</p>{{end}}
+    {{template "field-error" .Errors.target}}
   </td>
   <td class="text-right whitespace-nowrap">
     <button class="btn btn-primary btn-xs" hx-put="/categories/{{.ID}}" hx-include="closest tr" hx-target="#category-table" hx-swap="outerHTML">Save</button>
@@ -71,14 +71,14 @@
 <form id="category-add-form"{{if .OOB}} hx-swap-oob="true"{{end}} hx-post="/categories" hx-target="#category-table" hx-swap="outerHTML" class="flex flex-wrap items-start gap-3">
   <div>
     <input name="name" value="{{.Name}}" placeholder="Name, such as Bonds" aria-label="Name" class="input{{if .Errors.name}} input-error{{end}}">
-    {{with .Errors.name}}<p class="text-error text-sm mt-1">{{.}}</p>{{end}}
+    {{template "field-error" .Errors.name}}
   </div>
   <div>
     <label class="input w-36{{if .Errors.target}} input-error{{end}}">
       <input name="target" value="{{.Target}}" placeholder="Target" aria-label="Target %" inputmode="decimal" class="text-right font-mono">
       <span class="text-base-content/60">%</span>
     </label>
-    {{with .Errors.target}}<p class="text-error text-sm mt-1">{{.}}</p>{{end}}
+    {{template "field-error" .Errors.target}}
   </div>
   <button class="btn btn-primary">Add</button>
 </form>

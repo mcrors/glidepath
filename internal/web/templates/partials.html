@@ -5,3 +5,8 @@
   <span>{{.}}</span>
 </div>
 {{end}}
+
+{{/* A field message under an input. w-0 with min-w-full makes the text
+     wrap to the width of the input, so a long message does not make its
+     box wider and push the other fields out of line. */}}
+{{define "field-error"}}{{with .}}<p class="text-error text-xs mt-1 w-0 min-w-full">{{.}}</p>{{end}}{{end}}

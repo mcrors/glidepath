@@ -26,6 +26,14 @@ var berlin = func() *time.Location {
 // status function; nil means price fetch is off.
 func dashboardServer(t *testing.T, status func() FetchStatus, seed ...string) http.Handler {
 	t.Helper()
+	return serverWith(t, Options{FetchStatus: status}, seed...)
+}
+
+// serverWith returns the app handler on a real store, with the fetch
+// status and the price check of opts. Each SQL statement in seed runs
+// before the first request.
+func serverWith(t *testing.T, opts Options, seed ...string) http.Handler {
+	t.Helper()
 	path := filepath.Join(t.TempDir(), "glidepath.db")
 	st, err := store.Open(path)
 	if err != nil {
@@ -46,13 +54,11 @@ func dashboardServer(t *testing.T, status func() FetchStatus, seed ...string) ht
 		}
 	}
 
-	h, err := New(Options{
-		Store:       st,
-		Logger:      slog.New(slog.NewTextHandler(io.Discard, nil)),
-		Version:     "v-test",
-		Location:    berlin,
-		FetchStatus: status,
-	})
+	opts.Store = st
+	opts.Logger = slog.New(slog.NewTextHandler(io.Discard, nil))
+	opts.Version = "v-test"
+	opts.Location = berlin
+	h, err := New(opts)
 	if err != nil {
 		t.Fatal(err)
 	}

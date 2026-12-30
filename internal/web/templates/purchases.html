@@ -71,10 +71,8 @@
   <option value="{{.ID}}" {{if eq .ID $selected}}selected{{end}}>{{.Ticker}} · {{.Name}}</option>
   {{end}}
 </select>
-{{with .Errors.etf}}<p class="text-error text-xs mt-1">{{.}}</p>{{end}}
+{{template "field-error" .Errors.etf}}
 {{end}}
-
-{{define "field-error"}}{{with .}}<p class="text-error text-xs mt-1">{{.}}</p>{{end}}{{end}}
 
 {{define "purchase-edit-row"}}
 <tr id="purchase-{{.ID}}">

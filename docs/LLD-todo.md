@@ -69,7 +69,7 @@ To merge a complete ticket:
 | [GP-14](M3/GP-14-etfs-DONE.md) | M3 | ETFs page (US2) |
 | [GP-15](M3/GP-15-purchases-DONE.md) | M3 | Purchases page (US3) |
 | [GP-16](M3/GP-16-live-data-entry.md) | M3 | Live data entry and restore test |
-| [GP-17](M3/GP-17-ticker-check.md) | M3 | Check the ticker with EODHD when an ETF is added |
+| [GP-17](M3/GP-17-ticker-check-DONE.md) | M3 | Check the ticker with EODHD when an ETF is added |
 
 ## Later versions
 

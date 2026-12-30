@@ -3,7 +3,7 @@
 | Field | Value |
 | --- | --- |
 | Milestone | M3, data entry |
-| Status | Open |
+| Status | Done |
 | Branch | `GP-17-ticker-check` |
 | Depends on | GP-15 |
 
@@ -42,6 +42,12 @@ When the owner adds an ETF, or changes the ticker or the exchange of an ETF, the
 ### Verify first
 
 Before the code is final, use 1 live call to see the EODHD answer for a symbol that does not exist, such as `XXXX.XETRA`. The status code and the body decide how the client tells "does not exist" from other errors. Record the result in this ticket.
+
+Result on 2026-12-30: EODHD answers `404` with the plain-text body `Ticker Not Found.` for `XXXX.XETRA`. The client maps a `404` to `domain.ErrUnknownSymbol`. The body is the fixture `internal/prices/testdata/eodhd_not_found.txt`.
+
+### Change of symbol
+
+If the ticker or the exchange of an ETF with stored prices changes, those prices belong to the old symbol. The save replaces all stored prices of the ETF with the checked prices, in one transaction (`ReplacePrices`). With price fetch off, the save removes the old prices, and the fetcher fills them at its next run.
 
 ## Out of scope
 

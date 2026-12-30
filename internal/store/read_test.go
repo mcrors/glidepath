@@ -193,3 +193,36 @@ func TestLatestPrices(t *testing.T) {
 		t.Errorf("LatestPrices = %+v, want %+v (no entry for ETF 3)", got, want)
 	}
 }
+
+func TestReplacePrices(t *testing.T) {
+	s := openTemp(t)
+	seedTwoETFs(t, s)
+	ctx := context.Background()
+	q := "INSERT INTO prices (etf_id, date, close) VALUES (?, ?, ?)"
+	mustExec(t, s, q, 1, "2026-03-02", 990000)
+	mustExec(t, s, q, 1, "2026-12-29", 1000000)
+	mustExec(t, s, q, 2, "2026-12-29", 500000) // another ETF, must stay
+
+	err := s.ReplacePrices(ctx, 1, []domain.Price{
+		{Date: date(t, "2026-12-22"), Close: 1700000},
+		{Date: date(t, "2026-12-23"), Close: 1710000},
+	})
+	if err != nil {
+		t.Fatal(err)
+	}
+	first, last, ok, _ := s.PriceRange(ctx, 1)
+	if !ok || first != date(t, "2026-12-22") || last != date(t, "2026-12-23") {
+		t.Errorf("ETF 1 prices %s to %s, want only the new ones", first, last)
+	}
+	if _, last, ok, _ := s.PriceRange(ctx, 2); !ok || last != date(t, "2026-12-29") {
+		t.Error("ReplacePrices changed another ETF")
+	}
+
+	// A bad price rolls back the delete too.
+	if err := s.ReplacePrices(ctx, 1, []domain.Price{{Date: date(t, "2026-12-24"), Close: 0}}); err == nil {
+		t.Fatal("ReplacePrices with a zero close returned no error")
+	}
+	if first, _, _, _ := s.PriceRange(ctx, 1); first != date(t, "2026-12-22") {
+		t.Error("a failed ReplacePrices removed the stored prices")
+	}
+}

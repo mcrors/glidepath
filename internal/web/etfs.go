@@ -1,10 +1,12 @@
 package web
 
 import (
+	"context"
 	"errors"
 	"fmt"
 	"net/http"
 	"strings"
+	"time"
 
 	"github.com/mcrors/glidepath/internal/domain"
 )
@@ -16,6 +18,14 @@ const (
 	msgETFCategory  = "Select a category."
 	msgETFDuplicate = "An ETF with this ticker and exchange already exists."
 	msgETFGone      = "This ETF no longer exists. Reload the page."
+
+	msgETFUnknown     = "EODHD has no prices for %s.%s. Check the ticker and the exchange."
+	msgETFCheckFailed = "The ticker could not be checked with EODHD. Try again later."
+	msgETFNotChecked  = "The ticker was not checked, because price fetch is off."
+
+	// priceCheckTimeout keeps the form from a wait for the full timeout
+	// of the EODHD client.
+	priceCheckTimeout = 10 * time.Second
 
 	defaultExchange = "XETRA"
 )
@@ -29,7 +39,8 @@ type etfsPage struct {
 
 // etfTable is the table container. Add, save and set default replace it.
 type etfTable struct {
-	Rows []etfRow
+	Rows   []etfRow
+	Notice string // shown above the table, such as "not checked"
 }
 
 type etfRow struct {
@@ -127,8 +138,10 @@ func etfFormAgain(f *form, id, categoryID int64, cs []domain.Category) etfForm {
 	}
 }
 
-// createETF adds an ETF. On success, it returns the table and an empty add
-// form. On a field error, it returns the add form with its messages.
+// createETF adds an ETF. Before the save, it checks the symbol with the
+// price source and saves the prices that come back. On success, it
+// returns the table and an empty add form. On a field error, it returns
+// the add form with its messages.
 func (s *Server) createETF(w http.ResponseWriter, r *http.Request) {
 	f, err := parseForm(r)
 	if err != nil {
@@ -142,14 +155,31 @@ func (s *Server) createETF(w http.ResponseWriter, r *http.Request) {
 	}
 	e := readETFForm(f, cs)
 
+	var prices []domain.Price
+	checked := false
 	if f.Valid() {
-		_, err := s.store.CreateETF(r.Context(), e)
+		if err := s.checkNotDuplicate(r, f, e); err != nil {
+			s.serverError(w, r, err)
+			return
+		}
+	}
+	if f.Valid() {
+		prices, checked = s.checkSymbol(r, f, e)
+	}
+	if f.Valid() {
+		id, err := s.store.CreateETF(r.Context(), e)
 		switch {
 		case errors.Is(err, domain.ErrDuplicate):
-			f.Fail("ticker", msgETFDuplicate)
+			f.Fail("symbol", msgETFDuplicate)
 		case err != nil:
 			s.serverError(w, r, err)
 			return
+		case len(prices) > 0:
+			// The ETF is saved. If this fails, the fetcher gets the
+			// prices at its next run.
+			if _, err := s.store.SavePrices(r.Context(), id, prices); err != nil {
+				s.log.Warn("save prices of new ETF", "ticker", e.Ticker, "error", err)
+			}
 		}
 	}
 	if !f.Valid() {
@@ -163,10 +193,51 @@ func (s *Server) createETF(w http.ResponseWriter, r *http.Request) {
 		s.serverError(w, r, err)
 		return
 	}
+	if !checked {
+		table.Notice = msgETFNotChecked
+	}
 	s.parts(w, r, "etfs", http.StatusOK,
 		part{"etf-table", table},
 		part{"etf-form", etfForm{Exchange: defaultExchange, Categories: cs, OOB: true}},
 	)
+}
+
+// checkNotDuplicate fails the symbol (ticker and exchange) if another ETF
+// has the same ticker and exchange. It runs before the symbol check, so a
+// duplicate uses no EODHD call.
+func (s *Server) checkNotDuplicate(r *http.Request, f *form, e domain.ETF) error {
+	etfs, err := s.store.ListETFs(r.Context())
+	if err != nil {
+		return err
+	}
+	for _, other := range etfs {
+		if other.ID != e.ID && other.Ticker == e.Ticker && other.Exchange == e.Exchange {
+			f.Fail("symbol", msgETFDuplicate)
+		}
+	}
+	return nil
+}
+
+// checkSymbol asks the price source for the recent prices of the symbol
+// of e. It returns the prices, and false if price fetch is off and no
+// check ran. If the source does not know the symbol or the check fails,
+// it fails the symbol (ticker and exchange).
+func (s *Server) checkSymbol(r *http.Request, f *form, e domain.ETF) ([]domain.Price, bool) {
+	if s.priceCheck == nil {
+		return nil, false
+	}
+	ctx, cancel := context.WithTimeout(r.Context(), priceCheckTimeout)
+	defer cancel()
+
+	prices, err := s.priceCheck(ctx, e.Ticker, e.Exchange)
+	switch {
+	case errors.Is(err, domain.ErrUnknownSymbol), err == nil && len(prices) == 0:
+		f.Fail("symbol", fmt.Sprintf(msgETFUnknown, e.Ticker, e.Exchange))
+	case err != nil:
+		s.log.Warn("check symbol", "ticker", e.Ticker, "exchange", e.Exchange, "error", err)
+		f.Fail("symbol", msgETFCheckFailed)
+	}
+	return prices, true
 }
 
 // etfRow returns one row as text. The Cancel button of an edit row uses
@@ -220,10 +291,12 @@ func (s *Server) getETF(w http.ResponseWriter, r *http.Request) (domain.ETF, boo
 	return e, true
 }
 
-// updateETF saves an edit row. On success, it returns the table. On a
-// field error, it returns only the edit row, retargeted to that row.
+// updateETF saves an edit row. If the ticker or the exchange changes, it
+// checks the new symbol first, and replaces the stored prices of the ETF
+// with the prices of the new symbol. On success, it returns the table. On
+// a field error, it returns only the edit row, retargeted to that row.
 func (s *Server) updateETF(w http.ResponseWriter, r *http.Request) {
-	id, ok := pathID(w, r)
+	old, ok := s.getETF(w, r)
 	if !ok {
 		return
 	}
@@ -238,27 +311,54 @@ func (s *Server) updateETF(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	e := readETFForm(f, cs)
-	e.ID = id
+	e.ID = old.ID
+	symbolChanged := e.Ticker != old.Ticker || e.Exchange != old.Exchange
 
+	var prices []domain.Price
+	checked := true
+	if f.Valid() && symbolChanged {
+		if err := s.checkNotDuplicate(r, f, e); err != nil {
+			s.serverError(w, r, err)
+			return
+		}
+		if f.Valid() {
+			prices, checked = s.checkSymbol(r, f, e)
+		}
+	}
 	if f.Valid() {
 		err := s.store.UpdateETF(r.Context(), e)
 		switch {
 		case errors.Is(err, domain.ErrDuplicate):
-			f.Fail("ticker", msgETFDuplicate)
+			f.Fail("symbol", msgETFDuplicate)
 		case errors.Is(err, domain.ErrNotFound):
 			s.flash(w, http.StatusNotFound, msgETFGone)
 			return
 		case err != nil:
 			s.serverError(w, r, err)
 			return
+		case symbolChanged:
+			// The stored prices belong to the old symbol. With no new
+			// prices, the fetcher fills them at its next run.
+			if err := s.store.ReplacePrices(r.Context(), e.ID, prices); err != nil {
+				s.log.Warn("replace prices after a symbol change", "ticker", e.Ticker, "error", err)
+			}
 		}
 	}
 	if !f.Valid() {
-		retarget(w, fmt.Sprintf("#etf-%d", id), "outerHTML")
-		s.partial(w, r, "etfs", "etf-edit-row", http.StatusUnprocessableEntity, etfFormAgain(f, id, e.CategoryID, cs))
+		retarget(w, fmt.Sprintf("#etf-%d", e.ID), "outerHTML")
+		s.partial(w, r, "etfs", "etf-edit-row", http.StatusUnprocessableEntity, etfFormAgain(f, e.ID, e.CategoryID, cs))
 		return
 	}
-	s.etfTable(w, r)
+
+	table, _, err := s.etfData(r)
+	if err != nil {
+		s.serverError(w, r, err)
+		return
+	}
+	if !checked {
+		table.Notice = msgETFNotChecked
+	}
+	s.partial(w, r, "etfs", "etf-table", http.StatusOK, table)
 }
 
 // setDefaultETF makes an ETF the default of its category and returns the

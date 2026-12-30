@@ -241,3 +241,21 @@ func TestParseClose(t *testing.T) {
 		t.Errorf("parseClose(1.5e2) error = %v, want errExponent", err)
 	}
 }
+
+func TestClosingPricesUnknownSymbol(t *testing.T) {
+	body, err := os.ReadFile("testdata/eodhd_not_found.txt")
+	if err != nil {
+		t.Fatal(err)
+	}
+	c, _ := serve(t, http.StatusNotFound, string(body))
+	_, err = closingPrices(t, c)
+	if !errors.Is(err, domain.ErrUnknownSymbol) {
+		t.Errorf("error = %v, want domain.ErrUnknownSymbol", err)
+	}
+
+	// Other errors are not ErrUnknownSymbol.
+	c, _ = serve(t, http.StatusInternalServerError, "down")
+	if _, err := closingPrices(t, c); errors.Is(err, domain.ErrUnknownSymbol) {
+		t.Errorf("status 500 gave ErrUnknownSymbol")
+	}
+}

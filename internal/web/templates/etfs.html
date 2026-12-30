@@ -32,6 +32,7 @@
      HTML parser moves elements that follow table rows. */}}
 {{define "etf-table"}}
 <div id="etf-table" class="overflow-x-auto">
+  {{with .Notice}}<div role="status" class="alert alert-info mb-3"><span>{{.}}</span></div>{{end}}
   <table class="table">
     <thead>
       <tr><th>Ticker</th><th>Name</th><th>Exchange</th><th>Category</th><th></th></tr>
@@ -68,22 +69,23 @@
   <option value="{{.ID}}" {{if eq .ID $selected}}selected{{end}}>{{.Name}}</option>
   {{end}}
 </select>
-{{with .Errors.category}}<p class="text-error text-xs mt-1">{{.}}</p>{{end}}
+{{template "field-error" .Errors.category}}
 {{end}}
 
 {{define "etf-edit-row"}}
 <tr id="etf-{{.ID}}">
   <td>
-    <input name="ticker" value="{{.Ticker}}" aria-label="Ticker" class="input input-sm w-24 font-mono uppercase{{if .Errors.ticker}} input-error{{end}}">
-    {{with .Errors.ticker}}<p class="text-error text-xs mt-1">{{.}}</p>{{end}}
+    <input name="ticker" value="{{.Ticker}}" aria-label="Ticker" class="input input-sm w-24 font-mono uppercase{{if or .Errors.ticker .Errors.symbol}} input-error{{end}}">
+    {{template "field-error" .Errors.ticker}}
+    {{template "field-error" .Errors.symbol}}
   </td>
   <td>
     <input name="name" value="{{.Name}}" aria-label="Name" class="input input-sm w-full{{if .Errors.name}} input-error{{end}}">
-    {{with .Errors.name}}<p class="text-error text-xs mt-1">{{.}}</p>{{end}}
+    {{template "field-error" .Errors.name}}
   </td>
   <td>
-    <input name="exchange" value="{{.Exchange}}" aria-label="Exchange" class="input input-sm w-24 font-mono uppercase{{if .Errors.exchange}} input-error{{end}}">
-    {{with .Errors.exchange}}<p class="text-error text-xs mt-1">{{.}}</p>{{end}}
+    <input name="exchange" value="{{.Exchange}}" aria-label="Exchange" class="input input-sm w-24 font-mono uppercase{{if or .Errors.exchange .Errors.symbol}} input-error{{end}}">
+    {{template "field-error" .Errors.exchange}}
   </td>
   <td>{{template "category-select" .}}</td>
   <td class="text-right whitespace-nowrap">
@@ -96,18 +98,19 @@
 {{define "etf-form"}}
 <form id="etf-add-form"{{if .OOB}} hx-swap-oob="true"{{end}} hx-post="/etfs" hx-target="#etf-table" hx-swap="outerHTML" class="flex flex-wrap items-start gap-3">
   <div>
-    <input name="ticker" value="{{.Ticker}}" placeholder="Ticker, such as VWCE" aria-label="Ticker" class="input w-44 font-mono uppercase{{if .Errors.ticker}} input-error{{end}}">
-    {{with .Errors.ticker}}<p class="text-error text-sm mt-1">{{.}}</p>{{end}}
+    <input name="ticker" value="{{.Ticker}}" placeholder="Ticker, such as VWCE" aria-label="Ticker" class="input w-44 font-mono uppercase{{if or .Errors.ticker .Errors.symbol}} input-error{{end}}">
+    {{template "field-error" .Errors.ticker}}
   </div>
   <div>
     <input name="name" value="{{.Name}}" placeholder="Name" aria-label="Name" class="input{{if .Errors.name}} input-error{{end}}">
-    {{with .Errors.name}}<p class="text-error text-sm mt-1">{{.}}</p>{{end}}
+    {{template "field-error" .Errors.name}}
   </div>
   <div>
-    <input name="exchange" value="{{.Exchange}}" placeholder="Exchange" aria-label="Exchange" class="input w-28 font-mono uppercase{{if .Errors.exchange}} input-error{{end}}">
-    {{with .Errors.exchange}}<p class="text-error text-sm mt-1">{{.}}</p>{{end}}
+    <input name="exchange" value="{{.Exchange}}" placeholder="Exchange" aria-label="Exchange" class="input w-28 font-mono uppercase{{if or .Errors.exchange .Errors.symbol}} input-error{{end}}">
+    {{template "field-error" .Errors.exchange}}
   </div>
   <div>{{template "category-select" .}}</div>
   <button class="btn btn-primary">Add</button>
+  {{with .Errors.symbol}}<p role="alert" class="basis-full text-error text-sm">{{.}}</p>{{end}}
 </form>
 {{end}}
