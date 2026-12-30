@@ -40,4 +40,4 @@ Show on the dashboard how current the stored prices are, and whether the last fe
 
 - [LLD: Price fetcher](../LLD.md#price-fetcher)
 - [LLD: Pages and routes](../LLD.md#pages-and-routes)
-- [GP-10 Price fetcher](GP-10-fetcher.md)
+- [GP-10 Price fetcher](GP-10-fetcher-DONE.md)

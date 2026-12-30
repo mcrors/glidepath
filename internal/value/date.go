@@ -26,15 +26,17 @@ func ParseDate(s string) (Date, error) {
 	if err != nil {
 		return Date{}, fmt.Errorf("parse date %q: %w", s, ErrDateSyntax)
 	}
-	return dateOf(t), nil
+	return DateOf(t), nil
 }
 
 // Today returns the current date in loc.
 func Today(loc *time.Location) Date {
-	return dateOf(time.Now().In(loc))
+	return DateOf(time.Now().In(loc))
 }
 
-func dateOf(t time.Time) Date {
+// DateOf returns the date of t in the location of t. Use t.In(loc) first
+// for the date in another time zone.
+func DateOf(t time.Time) Date {
 	y, m, d := t.Date()
 	return Date{year: y, month: m, day: d}
 }
@@ -47,7 +49,7 @@ func (d Date) String() string {
 // AddDays returns the date n days later. n can be negative.
 func (d Date) AddDays(n int) Date {
 	// time.Date normalises a day out of range, such as 32 January.
-	return dateOf(time.Date(d.year, d.month, d.day+n, 0, 0, 0, 0, time.UTC))
+	return DateOf(time.Date(d.year, d.month, d.day+n, 0, 0, 0, 0, time.UTC))
 }
 
 // Compare returns -1 if d is before e, 0 if they are equal, and +1 if d

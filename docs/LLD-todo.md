@@ -62,7 +62,7 @@ To merge a complete ticket:
 | [GP-7](M1/GP-7-first-deploy.md) | M1 | First deploy to the homelab |
 | [GP-08](M2/GP-08-domain-types-and-price-store-DONE.md) | M2 | Domain types and price store methods |
 | [GP-09](M2/GP-09-eodhd-client-DONE.md) | M2 | EODHD client |
-| [GP-10](M2/GP-10-fetcher.md) | M2 | Price fetcher |
+| [GP-10](M2/GP-10-fetcher-DONE.md) | M2 | Price fetcher |
 | [GP-11](M2/GP-11-price-status.md) | M2 | Price status card |
 
 ## Later versions

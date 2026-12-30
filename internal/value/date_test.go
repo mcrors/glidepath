@@ -153,3 +153,18 @@ func TestZeroDateValueIsError(t *testing.T) {
 		t.Error("Value() of the zero Date did not return an error")
 	}
 }
+
+func TestDateOf(t *testing.T) {
+	berlin, err := time.LoadLocation("Europe/Berlin")
+	if err != nil {
+		t.Fatal(err)
+	}
+	// 23:30 UTC on 31 December is already 1 January in Berlin.
+	utc := time.Date(2026, 12, 31, 23, 30, 0, 0, time.UTC)
+	if got := DateOf(utc).String(); got != "2026-12-31" {
+		t.Errorf("DateOf(UTC) = %s, want 2026-12-31", got)
+	}
+	if got := DateOf(utc.In(berlin)).String(); got != "2027-01-01" {
+		t.Errorf("DateOf(Berlin) = %s, want 2027-01-01", got)
+	}
+}

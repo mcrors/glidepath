@@ -14,6 +14,7 @@ import (
 	"time"
 	_ "time/tzdata" // distroless and scratch images have no time zone files
 
+	"github.com/mcrors/glidepath/internal/prices"
 	"github.com/mcrors/glidepath/internal/store"
 	"github.com/mcrors/glidepath/internal/web"
 )
@@ -63,6 +64,13 @@ func run() error {
 		}
 	}()
 
+	if cfg.EODHDKey != "" {
+		stopFetcher := startFetcher(cfg, st, log)
+		// Deferred after st.Close, so it runs first: the fetcher stops
+		// before the database closes.
+		defer stopFetcher()
+	}
+
 	handler, err := web.New(web.Options{DB: st, Logger: log, Version: version})
 	if err != nil {
 		return err
@@ -96,4 +104,30 @@ func run() error {
 	}
 	log.Info("stopped")
 	return nil
+}
+
+// startFetcher runs the price fetcher in a goroutine. The returned
+// function cancels it and waits until it returns.
+func startFetcher(cfg config, st *store.Store, log *slog.Logger) (stop func()) {
+	fetcher := prices.NewFetcher(prices.Options{
+		Store:    st,
+		Source:   prices.NewEODHD(cfg.EODHDKey),
+		Location: cfg.Location,
+		Hour:     cfg.FetchTime.Hour,
+		Minute:   cfg.FetchTime.Minute,
+		Logger:   log.With("component", "fetcher"),
+	})
+
+	ctx, cancel := context.WithCancel(context.Background())
+	done := make(chan struct{})
+	go func() {
+		defer close(done)
+		fetcher.Run(ctx)
+	}()
+
+	return func() {
+		cancel()
+		<-done
+		log.Info("fetcher stopped")
+	}
 }

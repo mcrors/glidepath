@@ -3,7 +3,7 @@
 | Field | Value |
 | --- | --- |
 | Milestone | M2, prices |
-| Status | Open |
+| Status | Done |
 | Branch | `GP-10-fetcher` |
 | Depends on | GP-08, GP-09 |
 
