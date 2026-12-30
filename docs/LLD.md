@@ -657,7 +657,7 @@ Plain YAML files in `deploy/`, with a `kustomization.yaml`. Apply them with `kub
 
 | File | Content |
 | --- | --- |
-| `namespace.yaml` | Namespace `glidepath` |
+| `namespace.yaml` | Namespace `glidepath`. Applied one time by hand, not through `kustomization.yaml`, so CI needs no cluster-wide rights. |
 | `pvc.yaml` | 1 Gi volume, `ReadWriteOnce`, storage class `longhorn` |
 | `deployment.yaml` | 1 replica, strategy `Recreate`, probes on `/healthz`, `fsGroup: 65532`, small CPU and memory limits |
 | `service.yaml` | `ClusterIP` on port 80 to 8080 |

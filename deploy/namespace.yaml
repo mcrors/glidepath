@@ -1,0 +1,10 @@
+# Apply this file one time by hand, before the first deploy:
+#   kubectl apply -f deploy/namespace.yaml
+# It is not in kustomization.yaml, so the CI pipeline needs no
+# cluster-wide rights.
+apiVersion: v1
+kind: Namespace
+metadata:
+  name: glidepath
+  labels:
+    app.kubernetes.io/name: glidepath

@@ -1,0 +1,75 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: glidepath
+spec:
+  replicas: 1
+  # Recreate stops the old pod before the new one starts. Two pods must
+  # never use the SQLite file or run the fetcher at the same time.
+  strategy:
+    type: Recreate
+  template:
+    spec:
+      automountServiceAccountToken: false
+      # The app shuts down within 10 seconds of SIGTERM.
+      terminationGracePeriodSeconds: 15
+      securityContext:
+        runAsNonRoot: true
+        runAsUser: 65532
+        runAsGroup: 65532
+        fsGroup: 65532
+        seccompProfile:
+          type: RuntimeDefault
+      containers:
+        - name: glidepath
+          image: glidepath
+          ports:
+            - name: http
+              containerPort: 8080
+          env:
+            - name: GLIDEPATH_DB_PATH
+              value: /data/glidepath.db
+            # optional: the pod starts before the Secret exists, and price
+            # fetch stays off until it does.
+            - name: GLIDEPATH_EODHD_API_KEY
+              valueFrom:
+                secretKeyRef:
+                  name: glidepath-eodhd
+                  key: api-key
+                  optional: true
+          securityContext:
+            allowPrivilegeEscalation: false
+            readOnlyRootFilesystem: true
+            capabilities:
+              drop: ["ALL"]
+          readinessProbe:
+            httpGet:
+              path: /healthz
+              port: http
+            periodSeconds: 5
+          livenessProbe:
+            httpGet:
+              path: /healthz
+              port: http
+            periodSeconds: 10
+            failureThreshold: 3
+          resources:
+            requests:
+              cpu: 50m
+              memory: 64Mi
+            limits:
+              cpu: 500m
+              memory: 256Mi
+          volumeMounts:
+            - name: data
+              mountPath: /data
+            # The root file system is read-only. SQLite can write temp
+            # files here.
+            - name: tmp
+              mountPath: /tmp
+      volumes:
+        - name: data
+          persistentVolumeClaim:
+            claimName: glidepath-data
+        - name: tmp
+          emptyDir: {}

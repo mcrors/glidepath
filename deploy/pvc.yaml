@@ -1,0 +1,14 @@
+# Longhorn replicates the volume across nodes, so the pod can move to
+# another node. ReadWriteOnce: SQLite needs correct file locks, and a
+# ReadWriteMany volume in Longhorn uses NFS.
+apiVersion: v1
+kind: PersistentVolumeClaim
+metadata:
+  name: glidepath-data
+spec:
+  accessModes:
+    - ReadWriteOnce
+  storageClassName: longhorn
+  resources:
+    requests:
+      storage: 1Gi

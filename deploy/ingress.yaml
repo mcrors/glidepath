@@ -1,0 +1,26 @@
+# TLS: the homelab serves the houli.eu certificates at the Traefik layer.
+# Before the first deploy, compare this file with the Ingress or
+# IngressRoute of homepage.houli.eu or grafana.houli.eu, and copy their
+# TLS annotations or secretName if they have them.
+apiVersion: networking.k8s.io/v1
+kind: Ingress
+metadata:
+  name: glidepath
+  annotations:
+    traefik.ingress.kubernetes.io/router.entrypoints: websecure
+spec:
+  ingressClassName: traefik
+  tls:
+    - hosts:
+        - glidepath.houli.eu
+  rules:
+    - host: glidepath.houli.eu
+      http:
+        paths:
+          - path: /
+            pathType: Prefix
+            backend:
+              service:
+                name: glidepath
+                port:
+                  name: http

@@ -5,7 +5,7 @@
 | Milestone | M1, walking skeleton on k3s |
 | Status | Open |
 | Branch | `GP-6-ci-cd-pipeline` |
-| Depends on | GP-5 |
+| Depends on | GP-7 |
 
 ## Goal
 
@@ -15,7 +15,7 @@ Make a merge to `main` test, build, push and deploy Glidepath with no manual ste
 
 - The homelab Jenkins scans the `mcrors` GitHub account every 10 to 15 minutes. It runs the `Jenkinsfile` of each repo and branch that has changes.
 - Jenkins runs each build in a pod on the k3s cluster, through the Kubernetes plugin. The pod has no Docker daemon.
-- GP-5 deploys the app by hand first. This ticket automates the same steps.
+- GP-7 deploys the app by hand first. This ticket automates the same steps.
 
 ## Scope
 
@@ -47,7 +47,7 @@ These are the rules:
 
 - **Docker Hub.** A Jenkins credential with a Docker Hub access token for `rhoulihan`, with read and write scope. Not the account password.
 - **Kubernetes.** A ServiceAccount for the agent pod, with a Role and a RoleBinding in the `glidepath` namespace only. The Role allows `get`, `list`, `watch`, `create`, `update` and `patch` on Deployments, Services, Ingresses and PersistentVolumeClaims, and `get` and `list` on Pods for the rollout status.
-- **No cluster scope.** The pipeline does not create the namespace or the EODHD Secret. They exist from GP-5. The pipeline applies a kustomization that leaves out `namespace.yaml`, or `namespace.yaml` moves to a separate one-time folder.
+- **No cluster scope.** The pipeline does not create the namespace or the EODHD Secret. They exist from GP-7. `deploy/kustomization.yaml` does not include `namespace.yaml`.
 - The RBAC manifests go in `deploy/ci/`. You apply them one time by hand. They are not part of the app kustomization.
 
 ## Open before start
@@ -77,6 +77,7 @@ Look at the homelab setup on the homelab network, and fill in these items:
 ## References
 
 - [GP-4 Container image](GP-4-container-image-DONE.md)
-- [GP-5 k3s manifests and first deploy](GP-5-k3s-deploy.md)
+- [GP-5 k3s manifests](GP-5-k3s-manifests-DONE.md)
+- [GP-7 First deploy to the homelab](GP-7-first-deploy.md)
 - [LLD: Container image and build](../LLD.md#container-image-and-build)
 - [LLD: k3s manifests](../LLD.md#k3s-manifests)
