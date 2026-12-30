@@ -23,6 +23,12 @@ const (
 	msgETFCheckFailed = "The ticker could not be checked with EODHD. Try again later."
 	msgETFNotChecked  = "The ticker was not checked, because price fetch is off."
 
+	msgRefetchSaved   = "Saved %d prices for %s."
+	msgRefetchEmpty   = "EODHD returned no prices for %s.%s. The stored prices are unchanged."
+	msgRefetchFailed  = "The prices of %s could not be refetched. Try again later."
+	msgRefetchOff     = "Price fetch is off, so prices cannot be refetched."
+	refetchNewETFDays = 30 // as fetcher rule 4, for an ETF with no purchases
+
 	// priceCheckTimeout keeps the form from a wait for the full timeout
 	// of the EODHD client.
 	priceCheckTimeout = 10 * time.Second
@@ -44,12 +50,13 @@ type etfTable struct {
 }
 
 type etfRow struct {
-	ID        int64
-	Ticker    string
-	Name      string
-	Exchange  string
-	Category  string
-	IsDefault bool
+	ID         int64
+	Ticker     string
+	Name       string
+	Exchange   string
+	Category   string
+	IsDefault  bool
+	CanRefetch bool // false when price fetch is off
 }
 
 // etfForm is the add form (ID 0) or the edit form of one row.
@@ -81,7 +88,9 @@ func (s *Server) etfData(r *http.Request) (etfTable, []domain.Category, error) {
 	}
 	table := etfTable{Rows: make([]etfRow, 0, len(etfs))}
 	for _, e := range etfs {
-		table.Rows = append(table.Rows, toETFRow(e, names[e.CategoryID]))
+		row := toETFRow(e, names[e.CategoryID])
+		row.CanRefetch = s.refetch != nil
+		table.Rows = append(table.Rows, row)
 	}
 	return table, cs, nil
 }
@@ -252,7 +261,9 @@ func (s *Server) etfRow(w http.ResponseWriter, r *http.Request) {
 		s.serverError(w, r, err)
 		return
 	}
-	s.partial(w, r, "etfs", "etf-row", http.StatusOK, toETFRow(e, c.Name))
+	row := toETFRow(e, c.Name)
+	row.CanRefetch = s.refetch != nil
+	s.partial(w, r, "etfs", "etf-row", http.StatusOK, row)
 }
 
 // editETFRow returns one row as a form.
@@ -387,5 +398,59 @@ func (s *Server) etfTable(w http.ResponseWriter, r *http.Request) {
 		s.serverError(w, r, err)
 		return
 	}
+	s.partial(w, r, "etfs", "etf-table", http.StatusOK, table)
+}
+
+// refetchETF gets all prices of one ETF from its first purchase, or from
+// 30 days ago with no purchases, and replaces the stored prices with them.
+// If the call fails or returns nothing, the stored prices stay. It answers
+// with the table and a notice with the result.
+func (s *Server) refetchETF(w http.ResponseWriter, r *http.Request) {
+	e, ok := s.getETF(w, r)
+	if !ok {
+		return
+	}
+	if s.refetch == nil {
+		s.flash(w, http.StatusConflict, msgRefetchOff)
+		return
+	}
+	purchases, err := s.store.ListPurchases(r.Context())
+	if err != nil {
+		s.serverError(w, r, err)
+		return
+	}
+	from := s.today().AddDays(-refetchNewETFDays)
+	for _, p := range purchases { // sorted by date, so the first match is the first purchase
+		if p.ETFID == e.ID {
+			from = p.Date
+			break
+		}
+	}
+
+	ctx, cancel := context.WithTimeout(r.Context(), priceCheckTimeout)
+	defer cancel()
+	prices, err := s.refetch(ctx, e.Ticker, e.Exchange, from)
+
+	var notice string
+	switch {
+	case err != nil:
+		s.log.Warn("refetch prices", "ticker", e.Ticker, "from", from.String(), "error", err)
+		notice = fmt.Sprintf(msgRefetchFailed, e.Ticker)
+	case len(prices) == 0:
+		notice = fmt.Sprintf(msgRefetchEmpty, e.Ticker, e.Exchange)
+	default:
+		if err := s.store.ReplacePrices(r.Context(), e.ID, prices); err != nil {
+			s.serverError(w, r, err)
+			return
+		}
+		notice = fmt.Sprintf(msgRefetchSaved, len(prices), e.Ticker)
+	}
+
+	table, _, err := s.etfData(r)
+	if err != nil {
+		s.serverError(w, r, err)
+		return
+	}
+	table.Notice = notice
 	s.partial(w, r, "etfs", "etf-table", http.StatusOK, table)
 }

@@ -1,7 +1,9 @@
 @import "tailwindcss" source(none);
 
-/* Scan the Go templates for class names. */
+/* Scan the Go templates for class names, and the scripts that add
+   classes, such as btn-error in confirm.js. */
 @source "../../internal/web/templates";
+@source "../../internal/web/static/confirm.js";
 
 /* daisyUI is loaded from the committed .mjs files, so no npm is needed.
    The page uses the light theme, or the dark theme when the system

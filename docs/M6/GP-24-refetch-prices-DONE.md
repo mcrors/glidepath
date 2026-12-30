@@ -3,7 +3,7 @@
 | Field | Value |
 | --- | --- |
 | Milestone | M6, value over time |
-| Status | Open |
+| Status | Done |
 | Branch | `GP-24-refetch-prices` |
 | Depends on | GP-17, GP-23 |
 
@@ -24,7 +24,7 @@ The fetcher already backfills when a purchase is older than the earliest stored 
 ### Button
 
 - Each row of the ETFs table gets a "Refetch prices" button.
-- The button asks first: "Refetch all prices of VWCE from EODHD? This uses 1 API call."
+- The button asks first: "Refetch all prices of VWCE from EODHD? This uses 1 API call." The question shows in a modal dialog, not in the `confirm()` box of the browser. The same dialog now asks for the delete of a category and a purchase.
 - With price fetch off, because there is no key, the button does not show.
 
 ### Route and handler

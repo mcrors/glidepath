@@ -12,6 +12,7 @@ import (
 	"time"
 
 	"github.com/mcrors/glidepath/internal/domain"
+	"github.com/mcrors/glidepath/internal/value"
 )
 
 //go:embed templates/*.html
@@ -50,6 +51,10 @@ type Store interface {
 	ReplacePrices(ctx context.Context, etfID int64, prices []domain.Price) error
 }
 
+// PriceRefetch gets all closing prices of a symbol from the price source,
+// from from up to the latest close that can exist.
+type PriceRefetch func(ctx context.Context, ticker, exchange string, from value.Date) ([]domain.Price, error)
+
 // PriceCheck gets the recent prices of a symbol from the price source.
 // It returns domain.ErrUnknownSymbol if the source does not know the
 // symbol.
@@ -79,6 +84,9 @@ type Options struct {
 	// PriceCheck checks the symbol of a new or changed ETF. It is nil when
 	// price fetch is off.
 	PriceCheck PriceCheck
+	// PriceRefetch refetches the prices of one ETF. It is nil when price
+	// fetch is off.
+	PriceRefetch PriceRefetch
 }
 
 // Server holds the parsed templates and the dependencies of the handlers.
@@ -89,6 +97,7 @@ type Server struct {
 	loc         *time.Location
 	fetchStatus func() FetchStatus
 	priceCheck  PriceCheck
+	refetch     PriceRefetch
 	pages       map[string]*template.Template // layout, shared partials and one page
 	shared      *template.Template            // shared partials only, such as "flash"
 }
@@ -110,6 +119,7 @@ func New(opts Options) (http.Handler, error) {
 		loc:         loc,
 		fetchStatus: opts.FetchStatus,
 		priceCheck:  opts.PriceCheck,
+		refetch:     opts.PriceRefetch,
 		pages:       pages,
 		shared:      shared,
 	}
@@ -142,6 +152,7 @@ func (s *Server) routes() http.Handler {
 	mux.HandleFunc("GET /etfs/{id}/edit", s.editETFRow)
 	mux.HandleFunc("PUT /etfs/{id}", s.updateETF)
 	mux.HandleFunc("POST /etfs/{id}/default", s.setDefaultETF)
+	mux.HandleFunc("POST /etfs/{id}/refetch", s.refetchETF)
 	mux.HandleFunc("GET /purchases", s.listPurchases)
 	mux.HandleFunc("POST /purchases", s.createPurchase)
 	mux.HandleFunc("GET /purchases/{id}", s.purchaseRow)

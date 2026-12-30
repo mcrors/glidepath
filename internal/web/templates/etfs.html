@@ -57,6 +57,10 @@
     {{if not .IsDefault}}
     <button class="btn btn-ghost btn-xs" hx-post="/etfs/{{.ID}}/default" hx-target="#etf-table" hx-swap="outerHTML">Set default</button>
     {{end}}
+    {{if .CanRefetch}}
+    <button class="btn btn-ghost btn-xs" hx-post="/etfs/{{.ID}}/refetch" hx-target="#etf-table" hx-swap="outerHTML" hx-disabled-elt="this"
+            hx-confirm="Refetch all prices of {{.Ticker}} from EODHD? This uses 1 API call." data-confirm-button="Refetch">Refetch prices</button>
+    {{end}}
   </td>
 </tr>
 {{end}}

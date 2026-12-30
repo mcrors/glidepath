@@ -11,6 +11,7 @@
   <link rel="stylesheet" href="/static/app.css">
   <script src="/static/theme.js"></script>
   <script src="/static/htmx.min.js" defer></script>
+  <script src="/static/confirm.js" defer></script>
 </head>
 <body class="min-h-screen bg-base-200 flex flex-col">
   <nav class="navbar bg-base-100 shadow-sm px-4">
@@ -44,6 +45,20 @@
   <main class="mx-auto w-full max-w-5xl flex-1 px-4 py-6">
     {{template "content" .}}
   </main>
+
+  {{/* The question of each hx-confirm button shows here; see
+       static/confirm.js. Escape or a click outside closes it. */}}
+  <dialog id="confirm-dialog" class="modal">
+    <div class="modal-box">
+      <h3 class="text-lg font-semibold">Are you sure?</h3>
+      <p class="py-3" data-confirm-question></p>
+      <div class="modal-action">
+        <form method="dialog"><button class="btn btn-ghost">Cancel</button></form>
+        <button type="button" class="btn btn-primary" data-confirm-ok>Continue</button>
+      </div>
+    </div>
+    <form method="dialog" class="modal-backdrop"><button>Close</button></form>
+  </dialog>
 
   <footer class="footer footer-center p-4 text-base-content/60 text-sm">
     <p>Glidepath {{.Version}}</p>

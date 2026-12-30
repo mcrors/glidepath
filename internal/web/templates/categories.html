@@ -45,7 +45,7 @@
   <td class="text-right font-mono">{{.Target}}%</td>
   <td class="text-right whitespace-nowrap">
     <button class="btn btn-ghost btn-xs" hx-get="/categories/{{.ID}}/edit" hx-target="closest tr" hx-swap="outerHTML">Edit</button>
-    <button class="btn btn-ghost btn-xs text-error" hx-delete="/categories/{{.ID}}" hx-target="#category-table" hx-swap="outerHTML" hx-confirm="Delete this category?">Delete</button>
+    <button class="btn btn-ghost btn-xs text-error" hx-delete="/categories/{{.ID}}" hx-target="#category-table" hx-swap="outerHTML" hx-confirm="Delete this category?" data-confirm-button="Delete" data-confirm-danger>Delete</button>
   </td>
 </tr>
 {{end}}

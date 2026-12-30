@@ -66,9 +66,10 @@ func run() error {
 		}
 	}()
 
-	// fetchStatus and priceCheck stay nil when price fetch is off.
+	// fetchStatus, priceCheck and refetch stay nil when price fetch is off.
 	var fetchStatus func() web.FetchStatus
 	var priceCheck web.PriceCheck
+	var refetch web.PriceRefetch
 	if cfg.EODHDKey != "" {
 		source := prices.NewEODHD(cfg.EODHDKey)
 		fetcher, stopFetcher := startFetcher(cfg, st, source, log)
@@ -77,15 +78,17 @@ func run() error {
 		defer stopFetcher()
 		fetchStatus = func() web.FetchStatus { return toWebStatus(fetcher.Status()) }
 		priceCheck = newPriceCheck(source, cfg.Location)
+		refetch = newPriceRefetch(source, cfg)
 	}
 
 	handler, err := web.New(web.Options{
-		Store:       st,
-		Logger:      log,
-		Version:     version,
-		Location:    cfg.Location,
-		FetchStatus: fetchStatus,
-		PriceCheck:  priceCheck,
+		Store:        st,
+		Logger:       log,
+		Version:      version,
+		Location:     cfg.Location,
+		FetchStatus:  fetchStatus,
+		PriceCheck:   priceCheck,
+		PriceRefetch: refetch,
 	})
 	if err != nil {
 		return err
@@ -167,5 +170,14 @@ func newPriceCheck(source prices.Source, loc *time.Location) web.PriceCheck {
 	return func(ctx context.Context, ticker, exchange string) ([]domain.Price, error) {
 		to := value.DateOf(time.Now().In(loc))
 		return source.ClosingPrices(ctx, prices.Symbol{Ticker: ticker, Exchange: exchange}, to.AddDays(-priceCheckDays), to)
+	}
+}
+
+// newPriceRefetch returns the refetch for the web layer: the prices from
+// from up to the expected close date of the fetcher. It uses 1 EODHD call.
+func newPriceRefetch(source prices.Source, cfg config) web.PriceRefetch {
+	return func(ctx context.Context, ticker, exchange string, from value.Date) ([]domain.Price, error) {
+		to := prices.ExpectedClose(time.Now(), cfg.Location, cfg.FetchTime.Hour, cfg.FetchTime.Minute)
+		return source.ClosingPrices(ctx, prices.Symbol{Ticker: ticker, Exchange: exchange}, from, to)
 	}
 }

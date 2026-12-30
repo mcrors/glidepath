@@ -59,7 +59,7 @@ css: $(CSS_OUT)
 
 tailwind: $(TAILWIND)
 
-$(CSS_OUT): $(TAILWIND) $(CSS_IN) web/styles/daisyui.mjs web/styles/daisyui-theme.mjs $(TEMPLATES)
+$(CSS_OUT): $(TAILWIND) $(CSS_IN) web/styles/daisyui.mjs web/styles/daisyui-theme.mjs $(TEMPLATES) internal/web/static/confirm.js
 	$(TAILWIND) -i $(CSS_IN) -o $@ --minify
 
 $(TAILWIND):

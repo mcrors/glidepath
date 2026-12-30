@@ -76,7 +76,7 @@ To merge a complete ticket:
 | [GP-21](M5/GP-21-domain-performance-DONE.md) | M5 | Domain performance |
 | [GP-22](M5/GP-22-dashboard-performance-DONE.md) | M5 | Performance on the dashboard (US5) |
 | [GP-23](M5/GP-23-fetch-expected-close-DONE.md) | M5 | Fetch only when a new close can exist |
-| [GP-24](M6/GP-24-refetch-prices.md) | M6 | Refetch the prices of an ETF |
+| [GP-24](M6/GP-24-refetch-prices-DONE.md) | M6 | Refetch the prices of an ETF |
 | [GP-25](M6/GP-25-domain-value-series.md) | M6 | Domain value series |
 | [GP-26](M6/GP-26-dashboard-charts.md) | M6 | Dashboard tabs and the value chart (US6) |
 

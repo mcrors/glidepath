@@ -384,9 +384,9 @@ func TestExpectedClose(t *testing.T) {
 		{"2027-03-29 22:00", "2027-03-29"}, // Monday after the change
 	}
 	for _, tt := range tests {
-		got := expectedClose(fixedNow(t, tt.now)(), berlin, 22, 0)
+		got := ExpectedClose(fixedNow(t, tt.now)(), berlin, 22, 0)
 		if got.String() != tt.want {
-			t.Errorf("expectedClose(%s) = %s, want %s", tt.now, got, tt.want)
+			t.Errorf("ExpectedClose(%s) = %s, want %s", tt.now, got, tt.want)
 		}
 	}
 }

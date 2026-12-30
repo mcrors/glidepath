@@ -244,3 +244,13 @@ func TestThemeSwitch(t *testing.T) {
 		t.Errorf("/static/theme.js: status %d", rec.Code)
 	}
 }
+
+func TestConfirmDialog(t *testing.T) {
+	h, _, _ := newTestServer(t)
+	body := get(h, "/").Body.String()
+	assertContains(t, body, `<dialog id="confirm-dialog" class="modal">`, "data-confirm-question", "data-confirm-ok",
+		`<script src="/static/confirm.js" defer></script>`)
+	if rec := get(h, "/static/confirm.js"); rec.Code != http.StatusOK || !strings.Contains(rec.Body.String(), "htmx:confirm") {
+		t.Errorf("/static/confirm.js: status %d", rec.Code)
+	}
+}

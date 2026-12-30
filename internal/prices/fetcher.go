@@ -136,7 +136,7 @@ func (p pending) has(id int64) bool { return p.all || p.ids[id] }
 func (f *Fetcher) run(ctx context.Context, only *pending) pending {
 	start := f.opts.Now()
 	today := value.DateOf(start.In(f.opts.Location))
-	to := expectedClose(start, f.opts.Location, f.opts.Hour, f.opts.Minute)
+	to := ExpectedClose(start, f.opts.Location, f.opts.Hour, f.opts.Minute)
 
 	etfs, purchases, err := f.load(ctx)
 	if err != nil {
@@ -220,11 +220,11 @@ func (f *Fetcher) fetchETF(ctx context.Context, e domain.ETF, firstPurchase map[
 	return err
 }
 
-// expectedClose returns the latest date whose close can exist at now:
+// ExpectedClose returns the latest date whose close can exist at now:
 // yesterday before the fetch time, today from the fetch time on, moved
 // back to Friday from a Saturday or a Sunday. Xetra publishes a close only
 // in the evening, so a call for a later date returns no rows.
-func expectedClose(now time.Time, loc *time.Location, hour, minute int) value.Date {
+func ExpectedClose(now time.Time, loc *time.Location, hour, minute int) value.Date {
 	t := now.In(loc)
 	d := value.DateOf(t)
 	if t.Hour()*60+t.Minute() < hour*60+minute {
