@@ -8,8 +8,9 @@ Glidepath tracks a passive ETF portfolio and tells you how to split each new con
 | --- | --- | --- |
 | M1 | Walking skeleton on k3s | Code done. The first deploy (GP-7) and the CI/CD pipeline (GP-6) need the homelab network. |
 | M2 | Prices from EODHD, fetcher, price status card | Done |
-| M3 | Categories, ETFs and purchases pages, live data entry | Next |
-| M4 to M6 | Spread, performance, value chart | Not started |
+| M3 | Categories, ETFs and purchases pages, ticker check, live data entry | Code done. The live data entry (GP-16) needs the homelab network, after GP-7. |
+| M4 | Spread | Next |
+| M5 and M6 | Performance, value chart | Not started |
 
 The ticket table in the [LLD to-do](docs/LLD-todo.md#tickets) lists each ticket. A ticket file that ends in `-DONE.md` is complete.
 
@@ -70,7 +71,12 @@ A plain `go build` fails on a fresh clone, because `go:embed` needs `app.css`. R
 
 `make dev` uses the database `tmp/glidepath.db`. Tailwind rebuilds the CSS when a template changes, but the app embeds its files, so restart `make dev` to see a change.
 
-The EODHD free plan allows one key and 20 calls a day, and the live app uses the same key. A local run with ETFs in its database makes calls at startup. To run with no calls, start it with `GLIDEPATH_EODHD_API_KEY=` set to empty, and price fetch is off.
+The EODHD free plan allows one key and 20 calls a day, and the live app uses the same key. A local run uses calls in two ways:
+
+- At startup, the fetcher makes 1 call for each ETF that needs prices.
+- Each ETF that you add, or whose ticker or exchange you change, uses 1 call for the ticker check.
+
+To run with no calls, start it with `GLIDEPATH_EODHD_API_KEY=` set to empty. Price fetch and the ticker check are then off.
 
 `make test-live` calls the real EODHD API one time, to check the client. `make test-live UPDATE=1` also saves the response as the test fixture.
 
