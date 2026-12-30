@@ -78,4 +78,4 @@ The Spread link in the nav works.
 - [PRD: US4 Ask for a spread](../PRD.md#user-stories)
 - [LLD: Domain: spread](../LLD.md#domain-spread)
 - [LLD: htmx partial updates](../LLD.md#htmx-partial-updates)
-- [GP-18 Domain spread](GP-18-domain-spread.md)
+- [GP-18 Domain spread](GP-18-domain-spread-DONE.md)
