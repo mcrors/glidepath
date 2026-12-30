@@ -79,4 +79,4 @@ DELETE /categories/{id}           delete
 - [PRD: US1 Manage categories](../PRD.md#user-stories)
 - [LLD: Pages and routes](../LLD.md#pages-and-routes)
 - [LLD: htmx partial updates](../LLD.md#htmx-partial-updates)
-- [GP-12 Form foundation](GP-12-form-foundation.md)
+- [GP-12 Form foundation](GP-12-form-foundation-DONE.md)

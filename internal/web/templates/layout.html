@@ -4,6 +4,9 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>{{template "title" .}} · Glidepath</title>
+  <!-- htmx swaps 2xx, 422 (a form with its messages) and 5xx (an error
+       banner, retargeted to #flash). Other 4xx responses are not swapped. -->
+  <meta name="htmx-config" content='{"responseHandling":[{"code":"204","swap":false},{"code":"[23]..","swap":true},{"code":"422","swap":true},{"code":"5..","swap":true,"error":true},{"code":"...","swap":false,"error":true}]}'>
   <link rel="stylesheet" href="/static/app.css">
   <script src="/static/htmx.min.js" defer></script>
 </head>

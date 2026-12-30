@@ -2,7 +2,6 @@
 package web
 
 import (
-	"bytes"
 	"context"
 	"embed"
 	"fmt"
@@ -61,12 +60,13 @@ type Server struct {
 	version     string
 	loc         *time.Location
 	fetchStatus func() FetchStatus
-	pages       map[string]*template.Template
+	pages       map[string]*template.Template // layout, shared partials and one page
+	shared      *template.Template            // shared partials only, such as "flash"
 }
 
 // New parses the templates and returns the HTTP handler of the app.
 func New(opts Options) (http.Handler, error) {
-	pages, err := parsePages("dashboard")
+	pages, shared, err := parseTemplates("dashboard")
 	if err != nil {
 		return nil, err
 	}
@@ -81,8 +81,13 @@ func New(opts Options) (http.Handler, error) {
 		loc:         loc,
 		fetchStatus: opts.FetchStatus,
 		pages:       pages,
+		shared:      shared,
 	}
-	return s.logRequests(s.routes()), nil
+	// CrossOriginProtection rejects a POST, PUT or DELETE that a page on
+	// another site sends from the browser. The app has no login, so this
+	// is what stops another page from changing the data.
+	csrf := http.NewCrossOriginProtection()
+	return s.logRequests(csrf.Handler(s.routes())), nil
 }
 
 func (s *Server) routes() http.Handler {
@@ -96,21 +101,6 @@ func (s *Server) routes() http.Handler {
 	mux.HandleFunc("GET /healthz", s.healthz)
 	mux.Handle("GET /static/", http.StripPrefix("/static/", http.FileServerFS(static)))
 	return mux
-}
-
-// parsePages parses the layout together with each page template. Each
-// page gets its own template set, because every page defines the same
-// "title" and "content" blocks.
-func parsePages(names ...string) (map[string]*template.Template, error) {
-	pages := make(map[string]*template.Template, len(names))
-	for _, name := range names {
-		t, err := template.ParseFS(templateFiles, "templates/layout.html", "templates/"+name+".html")
-		if err != nil {
-			return nil, fmt.Errorf("parse page %s: %w", name, err)
-		}
-		pages[name] = t
-	}
-	return pages, nil
 }
 
 // navItem is one link in the nav bar.
@@ -139,28 +129,6 @@ func (s *Server) newPageData(activePath string) pageData {
 		nav[i].Active = nav[i].Path == activePath
 	}
 	return pageData{Nav: nav, Version: s.version}
-}
-
-// render writes a full page. A template error after the first byte
-// cannot change the status, so render executes into memory first.
-func (s *Server) render(w http.ResponseWriter, r *http.Request, page string, data any) {
-	t, ok := s.pages[page]
-	if !ok {
-		s.serverError(w, r, fmt.Errorf("no page %q", page))
-		return
-	}
-	var buf bytes.Buffer
-	if err := t.ExecuteTemplate(&buf, "layout", data); err != nil {
-		s.serverError(w, r, fmt.Errorf("render %s: %w", page, err))
-		return
-	}
-	w.Header().Set("Content-Type", "text/html; charset=utf-8")
-	buf.WriteTo(w)
-}
-
-func (s *Server) serverError(w http.ResponseWriter, r *http.Request, err error) {
-	s.log.Error("request failed", "method", r.Method, "path", r.URL.Path, "error", err)
-	http.Error(w, "Something went wrong. Check the log for details.", http.StatusInternalServerError)
 }
 
 func (s *Server) healthz(w http.ResponseWriter, r *http.Request) {

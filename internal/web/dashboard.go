@@ -35,7 +35,7 @@ func (s *Server) dashboard(w http.ResponseWriter, r *http.Request) {
 		s.serverError(w, r, err)
 		return
 	}
-	s.render(w, r, "dashboard", dashboardData{
+	s.page(w, r, "dashboard", "price-status", dashboardData{
 		pageData: s.newPageData("/"),
 		Prices:   card,
 	})

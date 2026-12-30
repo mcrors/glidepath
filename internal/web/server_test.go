@@ -133,3 +133,96 @@ func TestRequestLog(t *testing.T) {
 		t.Errorf("404 not logged with its status:\n%s", logBuf)
 	}
 }
+
+func htmxGet(h http.Handler, path string) *httptest.ResponseRecorder {
+	rec := httptest.NewRecorder()
+	req := httptest.NewRequest(http.MethodGet, path, nil)
+	req.Header.Set("HX-Request", "true")
+	h.ServeHTTP(rec, req)
+	return rec
+}
+
+func TestHTMXGetsPartial(t *testing.T) {
+	h, _, _ := newTestServer(t)
+
+	full := get(h, "/").Body.String()
+	if !strings.Contains(full, "<html") || !strings.Contains(full, `id="price-status"`) {
+		t.Error("normal request: not the full page with the card")
+	}
+
+	rec := htmxGet(h, "/")
+	part := rec.Body.String()
+	if rec.Code != http.StatusOK {
+		t.Fatalf("htmx request: status %d", rec.Code)
+	}
+	if strings.Contains(part, "<html") || strings.Contains(part, "No purchases yet") {
+		t.Error("htmx request: got more than the partial")
+	}
+	if !strings.Contains(part, `id="price-status"`) {
+		t.Error("htmx request: the partial has no price status card")
+	}
+}
+
+func TestServerErrorOnHTMXGoesToFlash(t *testing.T) {
+	h, st, logBuf := newTestServer(t)
+	st.Close() // the dashboard handler now fails
+
+	rec := htmxGet(h, "/")
+	if rec.Code != http.StatusInternalServerError {
+		t.Fatalf("status = %d, want 500", rec.Code)
+	}
+	if got := rec.Header().Get("HX-Retarget"); got != "#flash" {
+		t.Errorf("HX-Retarget = %q, want #flash", got)
+	}
+	if got := rec.Header().Get("HX-Reswap"); got != "innerHTML" {
+		t.Errorf("HX-Reswap = %q, want innerHTML", got)
+	}
+	body := rec.Body.String()
+	if !strings.Contains(body, "alert-error") || !strings.Contains(body, serverErrorText) {
+		t.Errorf("body is not the error banner: %s", body)
+	}
+	if !strings.Contains(logBuf.String(), "request failed") {
+		t.Error("the error was not logged")
+	}
+
+	// A normal request gets plain text and no htmx headers.
+	rec = get(h, "/")
+	if rec.Code != http.StatusInternalServerError || rec.Header().Get("HX-Retarget") != "" {
+		t.Errorf("normal request: status %d, HX-Retarget %q", rec.Code, rec.Header().Get("HX-Retarget"))
+	}
+}
+
+func TestCrossSiteWriteIsRejected(t *testing.T) {
+	h, _, _ := newTestServer(t)
+	send := func(method, site string) int {
+		rec := httptest.NewRecorder()
+		req := httptest.NewRequest(method, "/", nil)
+		req.Header.Set("Sec-Fetch-Site", site)
+		h.ServeHTTP(rec, req)
+		return rec.Code
+	}
+
+	for _, method := range []string{http.MethodPost, http.MethodPut, http.MethodDelete} {
+		if code := send(method, "cross-site"); code != http.StatusForbidden {
+			t.Errorf("%s cross-site: status %d, want 403", method, code)
+		}
+		// Same origin passes the check. "/" has no POST route, so the mux
+		// answers 405, not 403.
+		if code := send(method, "same-origin"); code == http.StatusForbidden {
+			t.Errorf("%s same-origin: status 403, want it to pass the check", method)
+		}
+	}
+	if code := send(http.MethodGet, "cross-site"); code != http.StatusOK {
+		t.Errorf("GET cross-site: status %d, want 200", code)
+	}
+}
+
+func TestLayoutHasHTMXConfig(t *testing.T) {
+	h, _, _ := newTestServer(t)
+	body := get(h, "/").Body.String()
+	for _, want := range []string{`name="htmx-config"`, `"code":"422","swap":true`, `"code":"5..","swap":true`} {
+		if !strings.Contains(body, want) {
+			t.Errorf("layout does not contain %s", want)
+		}
+	}
+}
