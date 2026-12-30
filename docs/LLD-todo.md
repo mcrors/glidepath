@@ -19,7 +19,7 @@ Track of the low-level design items. We discuss one item at a time. Record each 
 | 7a | Domain: performance (current figures) | Decided | `CalcPerformance(categories, etfs, purchases, latest)`; percentages in basis points; "–" when paid in is 0 |
 | 7b | Domain: value-over-time series | Decided | `ValueSeries(purchases, prices, today)`; every calendar day; carry last close; fall back to purchase price; no error |
 | 8 | Store interface | Decided | Concrete `*store.Store`, no interface; ctx on every method; named errors; tests use real SQLite |
-| 9 | Price source interface and EODHD client | Decided | `prices.Source` with `Closes(ctx, symbol, from, to)`; EODHD `/api/eod`, `close` field, `json.Number` |
+| 9 | Price source interface and EODHD client | Decided | `prices.Source` with `ClosingPrices(ctx, symbol, from, to)`; EODHD `/api/eod`, `close` field, `json.Number` |
 | 10 | Fetcher schedule, backfill and failure handling | Decided | Startup + 22:00 Berlin daily; backfill from first purchase when earlier than stored prices; 3 hourly retries for failed ETFs |
 | 11a | Pages and routes | Decided | Stdlib `ServeMux` (Go 1.22 patterns); 5 pages: dashboard `/`, spread, purchases, ETFs, categories |
 | 11b | htmx partial updates | Decided | htmx 2, no Alpine.js; spread on input (300 ms delay); inline row edit; full table body on add; OOB target banner |
@@ -61,7 +61,7 @@ To merge a complete ticket:
 | [GP-6](M1/GP-6-ci-cd-pipeline.md) | M1 | CI/CD pipeline in Jenkins |
 | [GP-7](M1/GP-7-first-deploy.md) | M1 | First deploy to the homelab |
 | [GP-08](M2/GP-08-domain-types-and-price-store-DONE.md) | M2 | Domain types and price store methods |
-| [GP-09](M2/GP-09-eodhd-client.md) | M2 | EODHD client |
+| [GP-09](M2/GP-09-eodhd-client-DONE.md) | M2 | EODHD client |
 | [GP-10](M2/GP-10-fetcher.md) | M2 | Price fetcher |
 | [GP-11](M2/GP-11-price-status.md) | M2 | Price status card |
 
@@ -72,7 +72,7 @@ To merge a complete ticket:
 
 ## To verify during the build
 
-- EODHD client: test against the real API. Check the URL format, the field names, the `XETRA` exchange code and the number format in one real response before the client is final.
+- ~~EODHD client: test against the real API.~~ Done in GP-09 on 2026-12-30: the URL format, the `date` and `close` fields, the `XETRA` exchange code and the plain decimal numbers match. The response is the fixture `internal/prices/testdata/eodhd_eod.json`.
 - Backup: check that the Glidepath volume appears in the Longhorn backups. Do one restore test at the end of M3, when the database holds the purchases: restore to a new volume, start the app on it, check the dashboard.
 
 - TLS: copy the Ingress or IngressRoute pattern from `homepage.houli.eu` or `grafana.houli.eu`. Check that `https://glidepath.houli.eu` shows a valid certificate.

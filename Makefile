@@ -1,4 +1,11 @@
-.PHONY: test check build css tailwind dev vendor image image-local clean
+.PHONY: test check test-live build css tailwind dev vendor image image-local clean
+
+# Local settings, such as GLIDEPATH_EODHD_API_KEY. Git ignores .env; see
+# .env.example. Each NAME=value line becomes an exported variable.
+ifneq (,$(wildcard .env))
+include .env
+export $(shell sed -n 's/^\([A-Za-z_][A-Za-z0-9_]*\)=.*/\1/p' .env)
+endif
 
 VERSION ?= $(shell git describe --tags --always --dirty 2>/dev/null || echo dev)
 
@@ -39,6 +46,11 @@ test: $(CSS_OUT)
 check: $(CSS_OUT)
 	go vet ./...
 	go test -race ./...
+
+# Calls the real EODHD API one time (1 of 20 daily calls on the free plan).
+# UPDATE=1 saves the response as the test fixture.
+test-live:
+	EODHD_LIVE=1 go test -count=1 -run TestEODHDLive -v ./internal/prices $(if $(UPDATE),-args -update)
 
 build: $(CSS_OUT)
 	go build -ldflags "-X main.version=$(VERSION)" -o bin/glidepath ./cmd/glidepath

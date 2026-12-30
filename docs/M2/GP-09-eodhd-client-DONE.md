@@ -3,7 +3,7 @@
 | Field | Value |
 | --- | --- |
 | Milestone | M2, prices |
-| Status | Open |
+| Status | Done |
 | Branch | `GP-09-eodhd-client` |
 | Depends on | GP-08 |
 
@@ -24,7 +24,7 @@ type Symbol struct {
 }
 
 type Source interface {
-    Closes(ctx context.Context, s Symbol, from, to value.Date) ([]domain.Price, error)
+    ClosingPrices(ctx context.Context, s Symbol, from, to value.Date) ([]domain.Price, error)
 }
 ```
 
