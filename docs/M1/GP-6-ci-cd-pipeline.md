@@ -76,7 +76,7 @@ Look at the homelab setup on the homelab network, and fill in these items:
 
 ## References
 
-- [GP-4 Container image](GP-4-container-image.md)
+- [GP-4 Container image](GP-4-container-image-DONE.md)
 - [GP-5 k3s manifests and first deploy](GP-5-k3s-deploy.md)
 - [LLD: Container image and build](../LLD.md#container-image-and-build)
 - [LLD: k3s manifests](../LLD.md#k3s-manifests)

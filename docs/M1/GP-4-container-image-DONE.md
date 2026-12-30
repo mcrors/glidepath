@@ -3,7 +3,7 @@
 | Field | Value |
 | --- | --- |
 | Milestone | M1, walking skeleton on k3s |
-| Status | Code merged, checks not run |
+| Status | Done |
 | Branch | `GP-4-container-image` |
 | Depends on | GP-3 |
 
@@ -37,14 +37,6 @@ Build a small multi-platform image of the app and push it to Docker Hub.
 5. `docker inspect` shows the user `nonroot`, which is UID 65532. The image has no shell.
 6. The page footer shows the same version as the image tag.
 7. The app logs show no `api_token` value when the key is set.
-
-## Remaining
-
-The code is merged. Docker was not running at the time, so no acceptance criterion is checked yet. With Docker running:
-
-1. Run `make image-local` and check criteria 3 to 7 with `docker run`.
-2. Run `make image` on a clean commit and check criteria 1 and 2.
-3. Then set the status to `Done` and rename this file to `-DONE.md`.
 
 ## References
 

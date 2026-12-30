@@ -56,7 +56,7 @@ To merge a complete ticket:
 | [GP-1](M1/GP-1-go-module-and-value-DONE.md) | M1 | Go module, Makefile and value package |
 | [GP-2](M1/GP-2-store-and-migrations-DONE.md) | M1 | Store, migrations and schema |
 | [GP-3](M1/GP-3-main-wiring-DONE.md) | M1 | Main wiring, health check and empty dashboard |
-| [GP-4](M1/GP-4-container-image.md) | M1 | Container image |
+| [GP-4](M1/GP-4-container-image-DONE.md) | M1 | Container image |
 | [GP-5](M1/GP-5-k3s-deploy.md) | M1 | k3s manifests and first deploy |
 | [GP-6](M1/GP-6-ci-cd-pipeline.md) | M1 | CI/CD pipeline in Jenkins |
 
