@@ -9,8 +9,9 @@ Glidepath tracks a passive ETF portfolio and tells you how to split each new con
 | M1 | Walking skeleton on k3s | Code done. The first deploy (GP-7) and the CI/CD pipeline (GP-6) need the homelab network. |
 | M2 | Prices from EODHD, fetcher, price status card | Done |
 | M3 | Categories, ETFs and purchases pages, ticker check, live data entry | Code done. The live data entry (GP-16) needs the homelab network, after GP-7. |
-| M4 | Spread | Next |
-| M5 and M6 | Performance, value chart | Not started |
+| M4 | Spread page | Done |
+| M5 | Performance | Next |
+| M6 | Value chart | Not started |
 
 The ticket table in the [LLD to-do](docs/LLD-todo.md#tickets) lists each ticket. A ticket file that ends in `-DONE.md` is complete.
 
