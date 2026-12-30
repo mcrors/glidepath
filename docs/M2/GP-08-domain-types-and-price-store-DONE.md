@@ -3,7 +3,7 @@
 | Field | Value |
 | --- | --- |
 | Milestone | M2, prices |
-| Status | Open |
+| Status | Done |
 | Branch | `GP-08-domain-types-and-price-store` |
 | Depends on | GP-2 |
 

@@ -165,6 +165,8 @@ type Category struct {
 type ETF struct {
     ID         int64
     Ticker     string
+    Name       string
+    Exchange   string // EODHD exchange code, such as "XETRA"
     CategoryID int64
     IsDefault  bool
 }
@@ -360,7 +362,7 @@ DeletePurchase(ctx, id int64) error
 LatestPrices(ctx) (map[int64]domain.Price, error)
 PriceHistory(ctx) (map[int64][]domain.Price, error)
 PriceRange(ctx, etfID int64) (first, last value.Date, ok bool, err error)
-SavePrices(ctx, etfID int64, []domain.Price) error // one transaction, keeps existing rows
+SavePrices(ctx, etfID int64, []domain.Price) (int, error) // one transaction, keeps existing rows, returns new rows
 ```
 
 - **Context.** Each method takes a `context.Context` first, so a closed browser request stops its query.

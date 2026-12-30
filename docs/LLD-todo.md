@@ -60,7 +60,7 @@ To merge a complete ticket:
 | [GP-5](M1/GP-5-k3s-manifests-DONE.md) | M1 | k3s manifests |
 | [GP-6](M1/GP-6-ci-cd-pipeline.md) | M1 | CI/CD pipeline in Jenkins |
 | [GP-7](M1/GP-7-first-deploy.md) | M1 | First deploy to the homelab |
-| [GP-08](M2/GP-08-domain-types-and-price-store.md) | M2 | Domain types and price store methods |
+| [GP-08](M2/GP-08-domain-types-and-price-store-DONE.md) | M2 | Domain types and price store methods |
 | [GP-09](M2/GP-09-eodhd-client.md) | M2 | EODHD client |
 | [GP-10](M2/GP-10-fetcher.md) | M2 | Price fetcher |
 | [GP-11](M2/GP-11-price-status.md) | M2 | Price status card |
