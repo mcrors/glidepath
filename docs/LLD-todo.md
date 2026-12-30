@@ -70,6 +70,8 @@ To merge a complete ticket:
 | [GP-15](M3/GP-15-purchases-DONE.md) | M3 | Purchases page (US3) |
 | [GP-16](M3/GP-16-live-data-entry.md) | M3 | Live data entry and restore test |
 | [GP-17](M3/GP-17-ticker-check-DONE.md) | M3 | Check the ticker with EODHD when an ETF is added |
+| [GP-18](M4/GP-18-domain-spread.md) | M4 | Domain spread |
+| [GP-19](M4/GP-19-spread-page.md) | M4 | Spread page (US4) |
 
 ## Later versions
 
