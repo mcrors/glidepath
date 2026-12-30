@@ -26,6 +26,12 @@ func parseForm(r *http.Request) (*form, error) {
 	return &form{values: r.PostForm, Errors: make(map[string]string)}, nil
 }
 
+// queryForm reads the query string of a GET request, such as the amount
+// of the spread.
+func queryForm(r *http.Request) *form {
+	return &form{values: r.URL.Query(), Errors: make(map[string]string)}
+}
+
 // Get returns the trimmed text of a field, so a form with errors can show
 // the values that the owner typed.
 func (f *form) Get(name string) string {

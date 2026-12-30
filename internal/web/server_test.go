@@ -100,7 +100,7 @@ func TestStaticFiles(t *testing.T) {
 
 func TestUnknownPathIsNotFound(t *testing.T) {
 	h, _, _ := newTestServer(t)
-	for _, path := range []string{"/nope", "/spread", "/static/missing.css"} {
+	for _, path := range []string{"/nope", "/static/missing.css"} {
 		if rec := get(h, path); rec.Code != http.StatusNotFound {
 			t.Errorf("%s: status = %d, want 404", path, rec.Code)
 		}

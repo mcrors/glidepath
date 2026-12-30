@@ -95,7 +95,7 @@ type Server struct {
 
 // New parses the templates and returns the HTTP handler of the app.
 func New(opts Options) (http.Handler, error) {
-	pages, shared, err := parseTemplates("dashboard", "categories", "etfs", "purchases")
+	pages, shared, err := parseTemplates("dashboard", "categories", "etfs", "purchases", "spread")
 	if err != nil {
 		return nil, err
 	}
@@ -128,6 +128,8 @@ func (s *Server) routes() http.Handler {
 
 	mux := http.NewServeMux()
 	mux.HandleFunc("GET /{$}", s.dashboard)
+	mux.HandleFunc("GET /spread", s.spreadPage)
+	mux.HandleFunc("GET /spread/result", s.spreadResult)
 	mux.HandleFunc("GET /categories", s.listCategories)
 	mux.HandleFunc("POST /categories", s.createCategory)
 	mux.HandleFunc("GET /categories/{id}", s.categoryRow)
@@ -168,7 +170,7 @@ type pageData struct {
 func (s *Server) newPageData(activePath string) pageData {
 	nav := []navItem{
 		{Label: "Dashboard", Path: "/", Ready: true},
-		{Label: "Spread", Path: "/spread"},
+		{Label: "Spread", Path: "/spread", Ready: true},
 		{Label: "Purchases", Path: "/purchases", Ready: true},
 		{Label: "ETFs", Path: "/etfs", Ready: true},
 		{Label: "Categories", Path: "/categories", Ready: true},

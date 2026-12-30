@@ -3,7 +3,7 @@
 | Field | Value |
 | --- | --- |
 | Milestone | M4, spread |
-| Status | Open |
+| Status | Done |
 | Branch | `GP-19-spread-page` |
 | Depends on | GP-18 |
 

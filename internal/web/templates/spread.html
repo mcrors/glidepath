@@ -1,0 +1,86 @@
+{{define "title"}}Spread{{end}}
+
+{{define "content"}}
+<h1 class="text-2xl font-semibold mb-6">Spread</h1>
+
+<div class="grid gap-6">
+  <div class="card bg-base-100 shadow-sm">
+    <div class="card-body">
+      <h2 class="card-title">How much do you want to invest?</h2>
+      <label class="input input-lg w-64">
+        <span class="text-base-content/60">€</span>
+        <input name="amount" value="{{.Amount}}" placeholder="1000" aria-label="Amount" inputmode="decimal" autofocus autocomplete="off"
+               class="font-mono text-right"
+               hx-get="/spread/result" hx-trigger="input changed delay:300ms" hx-target="#spread-result" hx-swap="outerHTML">
+      </label>
+      <p class="text-sm text-base-content/60">Fees are not included. Leave room for DEGIRO order fees.</p>
+    </div>
+  </div>
+
+  {{template "spread-result" .Result}}
+</div>
+{{end}}
+
+{{define "spread-result"}}
+<div id="spread-result">
+  {{if .Empty}}
+  <p class="text-base-content/60 px-1">Enter an amount to see the spread.</p>
+
+  {{else if .Message}}
+  <div role="alert" class="alert alert-warning"><span>{{.Message}}</span></div>
+
+  {{else if .Problems}}
+  <div role="alert" class="alert alert-error">
+    <div>
+      <p class="font-semibold">The spread cannot run yet.</p>
+      <ul class="mt-1 text-sm">
+        {{range .Problems}}
+        <li>{{.Text}}{{if .Link}} <a href="{{.Link}}" class="link">{{.LinkText}}</a>{{end}}</li>
+        {{end}}
+      </ul>
+    </div>
+  </div>
+
+  {{else}}
+  {{range .Warnings}}
+  <div role="alert" class="alert alert-warning mb-4"><span>{{.}}</span></div>
+  {{end}}
+  <div class="card bg-base-100 shadow-sm">
+    <div class="card-body">
+      <h2 class="card-title">Buy</h2>
+      <div class="overflow-x-auto">
+        <table class="table">
+          <thead>
+            <tr>
+              <th>Category</th><th>ETF</th><th class="text-right">Price</th>
+              <th class="text-right">Units</th><th class="text-right">Cost</th>
+            </tr>
+          </thead>
+          <tbody>
+            {{range .Lines}}
+            <tr{{if not .Units}} class="text-base-content/50"{{end}}>
+              <td>{{.Category}}</td>
+              <td class="font-mono font-semibold">{{.Ticker}}</td>
+              <td class="text-right font-mono">{{.Price}} <span class="text-xs text-base-content/60">{{.PriceDate}}</span></td>
+              <td class="text-right font-mono text-lg{{if .Units}} font-semibold{{end}}">{{.Units}}</td>
+              <td class="text-right font-mono">{{.Cost}}</td>
+            </tr>
+            {{end}}
+          </tbody>
+        </table>
+      </div>
+      <div class="stats stats-horizontal mt-2">
+        <div class="stat">
+          <div class="stat-title">To invest</div>
+          <div class="stat-value text-2xl font-mono">{{.Invested}}</div>
+        </div>
+        <div class="stat">
+          <div class="stat-title">Leftover</div>
+          <div class="stat-value text-2xl font-mono">{{.Leftover}}</div>
+        </div>
+      </div>
+    </div>
+  </div>
+  {{end}}
+</div>
+{{end}}
