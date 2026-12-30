@@ -3,7 +3,7 @@
 | Field | Value |
 | --- | --- |
 | Milestone | M2, prices |
-| Status | Open |
+| Status | Done |
 | Branch | `GP-11-price-status` |
 | Depends on | GP-10 |
 

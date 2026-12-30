@@ -11,6 +11,8 @@ import (
 	"log/slog"
 	"net/http"
 	"time"
+
+	"github.com/mcrors/glidepath/internal/domain"
 )
 
 //go:embed templates/*.html
@@ -22,24 +24,44 @@ var templateFiles embed.FS
 //go:embed static/*.css static/*.js
 var staticFiles embed.FS
 
-// Pinger checks that the database answers. *store.Store implements it.
-type Pinger interface {
+// Store is what the handlers read. *store.Store implements it.
+type Store interface {
 	Ping(ctx context.Context) error
+	ListETFs(ctx context.Context) ([]domain.ETF, error)
+	LatestPrices(ctx context.Context) (map[int64]domain.Price, error)
+}
+
+// FetchStatus is the result of the last price fetch run.
+type FetchStatus struct {
+	LastRun  time.Time // zero before the first run
+	Failures []FetchFailure
+}
+
+// FetchFailure is one ETF that failed in the last run.
+type FetchFailure struct {
+	Ticker string
+	Err    string
 }
 
 // Options holds what the server needs from main.
 type Options struct {
-	DB      Pinger
-	Logger  *slog.Logger
-	Version string
+	Store    Store
+	Logger   *slog.Logger
+	Version  string
+	Location *time.Location // the time zone for times on the pages
+	// FetchStatus returns the status of the price fetcher. It is nil when
+	// price fetch is off, because the app has no EODHD API key.
+	FetchStatus func() FetchStatus
 }
 
 // Server holds the parsed templates and the dependencies of the handlers.
 type Server struct {
-	db      Pinger
-	log     *slog.Logger
-	version string
-	pages   map[string]*template.Template
+	store       Store
+	log         *slog.Logger
+	version     string
+	loc         *time.Location
+	fetchStatus func() FetchStatus
+	pages       map[string]*template.Template
 }
 
 // New parses the templates and returns the HTTP handler of the app.
@@ -48,11 +70,17 @@ func New(opts Options) (http.Handler, error) {
 	if err != nil {
 		return nil, err
 	}
+	loc := opts.Location
+	if loc == nil {
+		loc = time.UTC
+	}
 	s := &Server{
-		db:      opts.DB,
-		log:     opts.Logger,
-		version: opts.Version,
-		pages:   pages,
+		store:       opts.Store,
+		log:         opts.Logger,
+		version:     opts.Version,
+		loc:         loc,
+		fetchStatus: opts.FetchStatus,
+		pages:       pages,
 	}
 	return s.logRequests(s.routes()), nil
 }
@@ -135,16 +163,12 @@ func (s *Server) serverError(w http.ResponseWriter, r *http.Request, err error) 
 	http.Error(w, "Something went wrong. Check the log for details.", http.StatusInternalServerError)
 }
 
-func (s *Server) dashboard(w http.ResponseWriter, r *http.Request) {
-	s.render(w, r, "dashboard", s.newPageData("/"))
-}
-
 func (s *Server) healthz(w http.ResponseWriter, r *http.Request) {
 	ctx, cancel := context.WithTimeout(r.Context(), time.Second)
 	defer cancel()
 
 	w.Header().Set("Content-Type", "text/plain; charset=utf-8")
-	if err := s.db.Ping(ctx); err != nil {
+	if err := s.store.Ping(ctx); err != nil {
 		s.log.Warn("health check failed", "error", err)
 		w.WriteHeader(http.StatusServiceUnavailable)
 		fmt.Fprintln(w, "unavailable")

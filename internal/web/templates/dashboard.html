@@ -3,12 +3,73 @@
 {{define "content"}}
 <h1 class="text-2xl font-semibold mb-6">Dashboard</h1>
 
-<div class="card bg-base-100 shadow-sm">
-  <div class="card-body items-center text-center py-12">
-    <h2 class="card-title">No purchases yet</h2>
-    <p class="text-base-content/70">
-      Add your categories, ETFs and purchases to see performance and value over time.
-    </p>
+<div class="grid gap-6">
+  <div class="card bg-base-100 shadow-sm">
+    <div class="card-body items-center text-center py-12">
+      <h2 class="card-title">No purchases yet</h2>
+      <p class="text-base-content/70">
+        Add your categories, ETFs and purchases to see performance and value over time.
+      </p>
+    </div>
   </div>
+
+  {{with .Prices}}
+  <div class="card bg-base-100 shadow-sm" id="price-status">
+    <div class="card-body">
+      <div class="flex flex-wrap items-baseline justify-between gap-2">
+        <h2 class="card-title">Prices</h2>
+        {{if not .FetchOff}}
+        <span class="text-sm text-base-content/60">
+          {{if .LastRun}}Last fetch: {{.LastRun}}{{else}}No fetch yet{{end}}
+        </span>
+        {{end}}
+      </div>
+
+      {{if .FetchOff}}
+      <div role="alert" class="alert alert-warning">
+        <span>Price fetch is off: no EODHD API key</span>
+      </div>
+      {{end}}
+
+      {{if .Failures}}
+      <div role="alert" class="alert alert-error">
+        <div>
+          <p class="font-semibold">The last fetch failed for {{len .Failures}} ETF{{if gt (len .Failures) 1}}s{{end}}.</p>
+          <ul class="mt-1 text-sm">
+            {{range .Failures}}
+            <li>{{if .Ticker}}<span class="font-mono">{{.Ticker}}</span>: {{end}}{{.Err}}</li>
+            {{end}}
+          </ul>
+        </div>
+      </div>
+      {{end}}
+
+      {{if .Rows}}
+      <div class="overflow-x-auto">
+        <table class="table table-sm">
+          <thead>
+            <tr><th>ETF</th><th class="text-right">Latest close</th><th class="text-right">Date</th></tr>
+          </thead>
+          <tbody>
+            {{range .Rows}}
+            <tr>
+              <td><span class="font-mono font-semibold">{{.Ticker}}</span> <span class="text-base-content/60">{{.Name}}</span></td>
+              {{if .HasPrice}}
+              <td class="text-right font-mono">{{.Close}}</td>
+              <td class="text-right font-mono">{{.Date}}</td>
+              {{else}}
+              <td colspan="2" class="text-right text-base-content/60">No price yet</td>
+              {{end}}
+            </tr>
+            {{end}}
+          </tbody>
+        </table>
+      </div>
+      {{else}}
+      <p class="text-base-content/70">No ETFs yet</p>
+      {{end}}
+    </div>
+  </div>
+  {{end}}
 </div>
 {{end}}

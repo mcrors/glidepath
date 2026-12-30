@@ -24,7 +24,7 @@ func newTestServer(t *testing.T) (http.Handler, *store.Store, *bytes.Buffer) {
 
 	var logBuf bytes.Buffer
 	h, err := New(Options{
-		DB:      st,
+		Store:   st,
 		Logger:  slog.New(slog.NewJSONHandler(&logBuf, nil)),
 		Version: "v-test",
 	})

@@ -64,14 +64,23 @@ func run() error {
 		}
 	}()
 
+	// fetchStatus stays nil when price fetch is off.
+	var fetchStatus func() web.FetchStatus
 	if cfg.EODHDKey != "" {
-		stopFetcher := startFetcher(cfg, st, log)
+		fetcher, stopFetcher := startFetcher(cfg, st, log)
 		// Deferred after st.Close, so it runs first: the fetcher stops
 		// before the database closes.
 		defer stopFetcher()
+		fetchStatus = func() web.FetchStatus { return toWebStatus(fetcher.Status()) }
 	}
 
-	handler, err := web.New(web.Options{DB: st, Logger: log, Version: version})
+	handler, err := web.New(web.Options{
+		Store:       st,
+		Logger:      log,
+		Version:     version,
+		Location:    cfg.Location,
+		FetchStatus: fetchStatus,
+	})
 	if err != nil {
 		return err
 	}
@@ -108,7 +117,7 @@ func run() error {
 
 // startFetcher runs the price fetcher in a goroutine. The returned
 // function cancels it and waits until it returns.
-func startFetcher(cfg config, st *store.Store, log *slog.Logger) (stop func()) {
+func startFetcher(cfg config, st *store.Store, log *slog.Logger) (*prices.Fetcher, func()) {
 	fetcher := prices.NewFetcher(prices.Options{
 		Store:    st,
 		Source:   prices.NewEODHD(cfg.EODHDKey),
@@ -125,9 +134,19 @@ func startFetcher(cfg config, st *store.Store, log *slog.Logger) (stop func()) {
 		fetcher.Run(ctx)
 	}()
 
-	return func() {
+	return fetcher, func() {
 		cancel()
 		<-done
 		log.Info("fetcher stopped")
 	}
+}
+
+// toWebStatus converts the fetcher status to the type of the web package.
+// web does not import prices.
+func toWebStatus(s prices.Status) web.FetchStatus {
+	out := web.FetchStatus{LastRun: s.LastRun}
+	for _, f := range s.Failures {
+		out.Failures = append(out.Failures, web.FetchFailure{Ticker: f.Ticker, Err: f.Err})
+	}
+	return out
 }

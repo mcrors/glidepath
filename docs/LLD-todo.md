@@ -63,12 +63,12 @@ To merge a complete ticket:
 | [GP-08](M2/GP-08-domain-types-and-price-store-DONE.md) | M2 | Domain types and price store methods |
 | [GP-09](M2/GP-09-eodhd-client-DONE.md) | M2 | EODHD client |
 | [GP-10](M2/GP-10-fetcher-DONE.md) | M2 | Price fetcher |
-| [GP-11](M2/GP-11-price-status.md) | M2 | Price status card |
+| [GP-11](M2/GP-11-price-status-DONE.md) | M2 | Price status card |
 
 ## Later versions
 
 - Fee-aware spread, for example a fixed fee for each order as a setting.
-- E2E test in Jenkins against the real EODHD API, after GP-6. Use a separate free EODHD key, so the test does not use the daily calls of the live app.
+- E2E test in Jenkins against the real EODHD API, after GP-6. It shares the one EODHD key with the live app, so keep it to 1 call for each run.
 
 ## To verify during the build
 
@@ -84,3 +84,4 @@ None.
 ## Constraints to keep in view
 
 - The EODHD free plan keeps one year of history. The backfill to March 2026 must run before March 2027.
+- The EODHD free plan allows 1 key and 20 calls a day. The live app, local dev work and any CI test share them. The live fetcher uses about 1 call for each ETF each day, plus retries. `make test-live` uses 1 call. A local run with ETFs in its database makes calls at startup; to run locally with no calls, start it with `GLIDEPATH_EODHD_API_KEY=` set to empty.
