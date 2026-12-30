@@ -3,7 +3,7 @@
 | Field | Value |
 | --- | --- |
 | Milestone | M5, performance |
-| Status | Open |
+| Status | Done |
 | Branch | `GP-22-dashboard-performance` |
 | Depends on | GP-21 |
 
@@ -34,7 +34,7 @@ A table with one row for each category: name, paid in, value, gain, gain %, curr
 
 ### ETFs
 
-A table with one row for each ETF with purchases: ticker, name, units, latest close with its date, paid in, value, gain and gain %.
+A table with one row for each ETF with purchases: ticker, name, units, paid in, value, gain and gain %. It has no latest close, because the price status card under it already shows the latest close and its date.
 
 ### Problems
 

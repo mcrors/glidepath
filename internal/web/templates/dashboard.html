@@ -4,22 +4,7 @@
 <h1 class="text-2xl font-semibold mb-6">Dashboard</h1>
 
 <div class="grid gap-6">
-  <div class="card bg-base-100 shadow-sm">
-    <div class="card-body items-center text-center py-12">
-      {{if .Purchases}}
-      <h2 class="card-title">{{.Purchases}} purchase{{if gt .Purchases 1}}s{{end}} logged</h2>
-      <p class="text-base-content/70">
-        Performance and the value chart come in a later version.
-      </p>
-      <a href="/purchases" class="btn btn-sm mt-2">Purchases</a>
-      {{else}}
-      <h2 class="card-title">No purchases yet</h2>
-      <p class="text-base-content/70">
-        Add your categories, ETFs and purchases to see performance and value over time.
-      </p>
-      {{end}}
-    </div>
-  </div>
+  {{template "performance" .Performance}}
 
   {{template "price-status" .}}
 </div>
@@ -85,4 +70,112 @@
     </div>
   </div>
   {{end}}
+{{end}}
+
+{{/* Paid in, value and gain: the total, each category and each ETF. */}}
+{{define "performance"}}
+{{if not .HasPurchases}}
+<div class="card bg-base-100 shadow-sm">
+  <div class="card-body items-center text-center py-12">
+    <h2 class="card-title">No purchases yet</h2>
+    <p class="text-base-content/70">
+      Add your categories, ETFs and purchases to see performance and value over time.
+    </p>
+  </div>
+</div>
+
+{{else if .NoPrice}}
+<div role="alert" class="alert alert-warning">
+  <div>
+    <p class="font-semibold">Performance needs a price for each ETF that you hold.</p>
+    <ul class="mt-1 text-sm">
+      {{range .NoPrice}}<li>{{.}} has no stored price yet. <a href="#price-status" class="link">Prices</a></li>{{end}}
+    </ul>
+  </div>
+</div>
+
+{{else}}
+<div class="card bg-base-100 shadow-sm" id="performance">
+  <div class="card-body">
+    <div class="stats stats-vertical sm:stats-horizontal">
+      <div class="stat">
+        <div class="stat-title">Paid in</div>
+        <div class="stat-value text-2xl font-mono">{{.Total.PaidIn}}</div>
+      </div>
+      <div class="stat">
+        <div class="stat-title">Current value</div>
+        <div class="stat-value text-2xl font-mono">{{.Total.Value}}</div>
+      </div>
+      <div class="stat">
+        <div class="stat-title">Gain</div>
+        <div class="stat-value text-2xl font-mono {{.Total.GainClass}}">{{.Total.Gain}}</div>
+      </div>
+      <div class="stat">
+        <div class="stat-title">Gain %</div>
+        <div class="stat-value text-2xl font-mono {{.Total.GainClass}}">{{.Total.GainPct}}</div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<div class="card bg-base-100 shadow-sm">
+  <div class="card-body">
+    <h2 class="card-title">Categories</h2>
+    <div class="overflow-x-auto">
+      <table class="table table-sm">
+        <thead>
+          <tr>
+            <th>Category</th><th class="text-right">Paid in</th><th class="text-right">Value</th>
+            <th class="text-right">Gain</th><th class="text-right">Gain %</th>
+            <th class="text-right">Now</th><th class="text-right">Target</th><th class="text-right">Difference</th>
+          </tr>
+        </thead>
+        <tbody>
+          {{range .Categories}}
+          <tr>
+            <td>{{.Name}}</td>
+            <td class="text-right font-mono">{{.PaidIn}}</td>
+            <td class="text-right font-mono">{{.Value}}</td>
+            <td class="text-right font-mono {{.GainClass}}">{{.Gain}}</td>
+            <td class="text-right font-mono {{.GainClass}}">{{.GainPct}}</td>
+            <td class="text-right font-mono font-semibold">{{.Allocation}}</td>
+            <td class="text-right font-mono">{{.Target}}</td>
+            <td class="text-right font-mono">{{.Diff}}</td>
+          </tr>
+          {{end}}
+        </tbody>
+      </table>
+    </div>
+  </div>
+</div>
+
+<div class="card bg-base-100 shadow-sm">
+  <div class="card-body">
+    <h2 class="card-title">ETFs</h2>
+    <div class="overflow-x-auto">
+      <table class="table table-sm">
+        <thead>
+          <tr>
+            <th>ETF</th><th class="text-right">Units</th>
+            <th class="text-right">Paid in</th><th class="text-right">Value</th>
+            <th class="text-right">Gain</th><th class="text-right">Gain %</th>
+          </tr>
+        </thead>
+        <tbody>
+          {{range .ETFs}}
+          <tr>
+            <td><span class="font-mono font-semibold">{{.Ticker}}</span> <span class="text-base-content/60">{{.Name}}</span></td>
+            <td class="text-right font-mono">{{.Units}}</td>
+            <td class="text-right font-mono">{{.PaidIn}}</td>
+            <td class="text-right font-mono">{{.Value}}</td>
+            <td class="text-right font-mono {{.GainClass}}">{{.Gain}}</td>
+            <td class="text-right font-mono {{.GainClass}}">{{.GainPct}}</td>
+          </tr>
+          {{end}}
+        </tbody>
+      </table>
+    </div>
+  </div>
+</div>
+{{end}}
 {{end}}

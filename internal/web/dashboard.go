@@ -7,8 +7,8 @@ import (
 // dashboardData is the data of the dashboard page.
 type dashboardData struct {
 	pageData
-	Purchases int // the number of purchases; performance comes in M5
-	Prices    priceStatusCard
+	Performance performanceView
+	Prices      priceStatusCard
 }
 
 // priceStatusCard shows how current the stored prices are, and whether
@@ -34,15 +34,15 @@ func (s *Server) dashboard(w http.ResponseWriter, r *http.Request) {
 		s.serverError(w, r, err)
 		return
 	}
-	purchases, err := s.store.ListPurchases(r.Context())
+	perf, err := s.performanceView(r)
 	if err != nil {
 		s.serverError(w, r, err)
 		return
 	}
 	s.page(w, r, "dashboard", "price-status", dashboardData{
-		pageData:  s.newPageData("/"),
-		Purchases: len(purchases),
-		Prices:    card,
+		pageData:    s.newPageData("/"),
+		Performance: perf,
+		Prices:      card,
 	})
 }
 
