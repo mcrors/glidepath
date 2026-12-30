@@ -10,8 +10,8 @@ Glidepath tracks a passive ETF portfolio and tells you how to split each new con
 | M2 | Prices from EODHD, fetcher, price status card | Done |
 | M3 | Categories, ETFs and purchases pages, ticker check, live data entry | Code done. The live data entry (GP-16) needs the homelab network, after GP-7. |
 | M4 | Spread page | Done |
-| M5 | Performance | Next |
-| M6 | Value chart | Not started |
+| M5 | Performance | Done |
+| M6 | Price refetch, dashboard tabs, value chart | Next |
 
 The ticket table in the [LLD to-do](docs/LLD-todo.md#tickets) lists each ticket. A ticket file that ends in `-DONE.md` is complete.
 
@@ -23,7 +23,7 @@ The ticket table in the [LLD to-do](docs/LLD-todo.md#tickets) lists each ticket.
 | [HDD](docs/HDD.md) | High-level design: components, front end, storage, price data, deployment |
 | [LLD](docs/LLD.md) | Low-level design: types, schema, functions, routes, build and deploy |
 | [LLD to-do](docs/LLD-todo.md) | One line for each LLD decision, the ticket table, checks to do during the build, and constraints |
-| `docs/M1/` to `docs/M5/` | One file for each ticket, grouped by milestone |
+| `docs/M1/` to `docs/M6/` | One file for each ticket, grouped by milestone |
 
 ## Stack
 
