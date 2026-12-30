@@ -168,3 +168,17 @@ func TestDateOf(t *testing.T) {
 		t.Errorf("DateOf(Berlin) = %s, want 2027-01-01", got)
 	}
 }
+
+func TestWeekday(t *testing.T) {
+	for in, want := range map[string]time.Weekday{
+		"2026-12-28": time.Monday,
+		"2026-12-30": time.Wednesday,
+		"2027-01-02": time.Saturday,
+		"2027-01-03": time.Sunday,
+		"2028-02-29": time.Tuesday,
+	} {
+		if got := mustDate(t, in).Weekday(); got != want {
+			t.Errorf("%s.Weekday() = %s, want %s", in, got, want)
+		}
+	}
+}

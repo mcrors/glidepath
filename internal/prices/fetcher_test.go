@@ -84,6 +84,8 @@ func TestFetchFrom(t *testing.T) {
 		{"2: prices, no purchase", "", "2026-11-30", "2026-12-23", "2026-12-24"},
 		{"3: purchase, no prices", "2026-03-02", "", "", "2026-03-02"},
 		{"4: no purchase, no prices", "", "", "", "2026-11-29"},
+		{"1: a Sunday purchase, the first price on the Monday after: no backfill", "2026-03-01", "2026-03-02", "2026-12-23", "2026-12-24"},
+		{"1: a Sunday purchase, the first price a week later: backfill", "2026-03-01", "2026-03-09", "2026-12-23", "2026-03-01"},
 		{"up to date: from is after today", "", "2026-11-30", "2026-12-29", "2026-12-30"},
 	}
 	for _, tt := range tests {
@@ -143,9 +145,10 @@ func fixedNow(t *testing.T, s string) func() time.Time {
 func TestRunOneFailureDoesNotStopOthers(t *testing.T) {
 	st := openSeeded(t)
 	src := &fakeSource{fail: map[string]bool{"AGGH": true}}
+	// After the fetch time, so the close of 2026-12-29 can exist.
 	f := NewFetcher(Options{
 		Store: st, Source: src, Location: berlin, Hour: 22,
-		Logger: quietLogger(), Now: fixedNow(t, "2026-12-29 12:00"),
+		Logger: quietLogger(), Now: fixedNow(t, "2026-12-29 23:00"),
 	})
 	ctx := context.Background()
 
@@ -363,5 +366,58 @@ func TestNextDaily(t *testing.T) {
 		if s := got.In(berlin).Format("2006-01-02 15:04"); s != tt.want {
 			t.Errorf("nextDaily(%s) = %s, want %s", tt.now, s, tt.want)
 		}
+	}
+}
+
+func TestExpectedClose(t *testing.T) {
+	tests := []struct{ now, want string }{
+		{"2026-12-30 12:00", "2026-12-29"}, // Wednesday, before 22:00
+		{"2026-12-30 21:59", "2026-12-29"},
+		{"2026-12-30 22:00", "2026-12-30"}, // from the fetch time on
+		{"2026-12-30 23:30", "2026-12-30"},
+		{"2027-01-02 12:00", "2027-01-01"}, // Saturday before 22:00: Friday
+		{"2027-01-02 23:00", "2027-01-01"}, // Saturday after 22:00: Friday
+		{"2027-01-03 23:00", "2027-01-01"}, // Sunday: Friday
+		{"2027-01-04 09:00", "2027-01-01"}, // Monday before 22:00: Friday
+		{"2027-01-04 22:30", "2027-01-04"}, // Monday after 22:00
+		{"2027-03-28 23:00", "2027-03-26"}, // Sunday of the summer time change
+		{"2027-03-29 22:00", "2027-03-29"}, // Monday after the change
+	}
+	for _, tt := range tests {
+		got := expectedClose(fixedNow(t, tt.now)(), berlin, 22, 0)
+		if got.String() != tt.want {
+			t.Errorf("expectedClose(%s) = %s, want %s", tt.now, got, tt.want)
+		}
+	}
+}
+
+func TestRunMakesNoCallWhenUpToDate(t *testing.T) {
+	st := openSeeded(t) // AGGH has a price on 2026-12-01
+	ctx := context.Background()
+	for _, id := range []int64{1, 2, 3} {
+		d := date(t, "2026-12-29")
+		if _, err := st.SavePrices(ctx, id, []domain.Price{{Date: d, Close: 1000000}}); err != nil {
+			t.Fatal(err)
+		}
+	}
+	src := &fakeSource{}
+	// Wednesday noon: the expected close is Tuesday 2026-12-29, which all
+	// ETFs have. This is a restart of make dev during the day.
+	f := NewFetcher(Options{
+		Store: st, Source: src, Location: berlin, Hour: 22,
+		Logger: quietLogger(), Now: fixedNow(t, "2026-12-30 12:00"),
+	})
+	if failed := f.run(ctx, nil); !failed.empty() {
+		t.Errorf("failed = %+v", failed)
+	}
+	if len(src.calls) != 0 {
+		t.Errorf("%d calls, want 0: %+v", len(src.calls), src.calls)
+	}
+
+	// At 22:00 the close of 2026-12-30 can exist, so each ETF gets a call.
+	f.opts.Now = fixedNow(t, "2026-12-30 22:00")
+	f.run(ctx, nil)
+	if len(src.calls) != 3 {
+		t.Errorf("%d calls after 22:00, want 3", len(src.calls))
 	}
 }

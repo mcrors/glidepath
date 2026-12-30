@@ -75,6 +75,7 @@ To merge a complete ticket:
 | [GP-20](M4/GP-20-theme-DONE.md) | M4 | Theme shades and a light or dark mode button |
 | [GP-21](M5/GP-21-domain-performance.md) | M5 | Domain performance |
 | [GP-22](M5/GP-22-dashboard-performance.md) | M5 | Performance on the dashboard (US5) |
+| [GP-23](M5/GP-23-fetch-expected-close-DONE.md) | M5 | Fetch only when a new close can exist |
 
 ## Later versions
 

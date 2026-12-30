@@ -415,12 +415,14 @@ The fetcher is one goroutine that `main.go` starts.
 
 The fetcher calculates `from` for each ETF with these rules, in this order:
 
-1. If the ETF has a purchase dated before its earliest stored price, `from` is the date of its first purchase. This is the backfill. It also covers purchases entered after the first run.
+1. If the ETF has a purchase dated before its earliest stored price, `from` is the date of its first purchase. This is the backfill. It also covers purchases entered after the first run. The check uses the first weekday on or after the purchase, because a weekend date has no price.
 2. If the ETF has stored prices, `from` is the day after the latest stored price.
 3. If the ETF has purchases but no stored prices, `from` is the date of its first purchase.
 4. If the ETF has no prices and no purchases, `from` is today minus 30 days. A new default ETF then has a price for the spread before the first buy.
 
-`to` is today. If `from` is after `to`, the fetcher skips the ETF and makes no call. `SavePrices` keeps existing rows, so an overlap with stored prices does no harm.
+`to` is the expected close date: the latest date whose close can exist. Before the fetch time it is yesterday, and from the fetch time on it is today. A Saturday or a Sunday moves back to the Friday before. If `from` is after `to`, the fetcher skips the ETF and makes no call. So a restart during the day, or a run on a weekend, makes no call for an ETF that is up to date. `SavePrices` keeps existing rows, so an overlap with stored prices does no harm.
+
+Xetra holidays are not in the rule. On a holiday, the fetcher makes one call that returns no rows.
 
 ### Failure handling
 

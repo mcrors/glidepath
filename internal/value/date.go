@@ -52,6 +52,11 @@ func (d Date) AddDays(n int) Date {
 	return DateOf(time.Date(d.year, d.month, d.day+n, 0, 0, 0, 0, time.UTC))
 }
 
+// Weekday returns the day of the week of d.
+func (d Date) Weekday() time.Weekday {
+	return time.Date(d.year, d.month, d.day, 0, 0, 0, 0, time.UTC).Weekday()
+}
+
 // Compare returns -1 if d is before e, 0 if they are equal, and +1 if d
 // is after e.
 func (d Date) Compare(e Date) int {

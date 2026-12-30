@@ -136,6 +136,7 @@ func (p pending) has(id int64) bool { return p.all || p.ids[id] }
 func (f *Fetcher) run(ctx context.Context, only *pending) pending {
 	start := f.opts.Now()
 	today := value.DateOf(start.In(f.opts.Location))
+	to := expectedClose(start, f.opts.Location, f.opts.Hour, f.opts.Minute)
 
 	etfs, purchases, err := f.load(ctx)
 	if err != nil {
@@ -160,7 +161,7 @@ func (f *Fetcher) run(ctx context.Context, only *pending) pending {
 		if only != nil && !only.has(e.ID) {
 			continue
 		}
-		if err := f.fetchETF(ctx, e, firstPurchase, today); err != nil {
+		if err := f.fetchETF(ctx, e, firstPurchase, today, to); err != nil {
 			if ctx.Err() != nil {
 				return failed // shutdown, not a failure of the ETF
 			}
@@ -186,8 +187,9 @@ func (f *Fetcher) load(ctx context.Context) ([]domain.ETF, []domain.Purchase, er
 	return etfs, purchases, nil
 }
 
-// fetchETF gets and stores the new prices of one ETF, and logs one line.
-func (f *Fetcher) fetchETF(ctx context.Context, e domain.ETF, firstPurchase map[int64]value.Date, today value.Date) error {
+// fetchETF gets and stores the new prices of one ETF up to to, the
+// expected close date, and logs one line.
+func (f *Fetcher) fetchETF(ctx context.Context, e domain.ETF, firstPurchase map[int64]value.Date, today, to value.Date) error {
 	log := f.opts.Logger.With("ticker", e.Ticker)
 
 	first, last, hasPrices, err := f.opts.Store.PriceRange(ctx, e.ID)
@@ -197,38 +199,68 @@ func (f *Fetcher) fetchETF(ctx context.Context, e domain.ETF, firstPurchase map[
 	}
 	purchase, hasPurchase := firstPurchase[e.ID]
 	from := fetchFrom(today, purchase, hasPurchase, first, last, hasPrices)
-	if from.After(today) {
-		log.Info("fetch skipped, prices up to date", "from", from.String(), "to", today.String())
+	if from.After(to) {
+		log.Info("fetch skipped, prices up to date", "from", from.String(), "to", to.String())
 		return nil
 	}
 
-	prices, err := f.opts.Source.ClosingPrices(ctx, Symbol{Ticker: e.Ticker, Exchange: e.Exchange}, from, today)
+	prices, err := f.opts.Source.ClosingPrices(ctx, Symbol{Ticker: e.Ticker, Exchange: e.Exchange}, from, to)
 	if err == nil {
 		var saved int
 		saved, err = f.opts.Store.SavePrices(ctx, e.ID, prices)
 		if err == nil {
-			log.Info("fetched", "from", from.String(), "to", today.String(), "saved", saved)
+			log.Info("fetched", "from", from.String(), "to", to.String(), "saved", saved)
 			return nil
 		}
 	}
 	if errors.Is(err, context.Canceled) {
 		return err
 	}
-	log.Error("fetch failed", "from", from.String(), "to", today.String(), "error", err)
+	log.Error("fetch failed", "from", from.String(), "to", to.String(), "error", err)
 	return err
+}
+
+// expectedClose returns the latest date whose close can exist at now:
+// yesterday before the fetch time, today from the fetch time on, moved
+// back to Friday from a Saturday or a Sunday. Xetra publishes a close only
+// in the evening, so a call for a later date returns no rows.
+func expectedClose(now time.Time, loc *time.Location, hour, minute int) value.Date {
+	t := now.In(loc)
+	d := value.DateOf(t)
+	if t.Hour()*60+t.Minute() < hour*60+minute {
+		d = d.AddDays(-1)
+	}
+	return lastWeekday(d)
+}
+
+// lastWeekday moves a Saturday or a Sunday back to the Friday before.
+func lastWeekday(d value.Date) value.Date {
+	for d.Weekday() == time.Saturday || d.Weekday() == time.Sunday {
+		d = d.AddDays(-1)
+	}
+	return d
+}
+
+// nextWeekday moves a Saturday or a Sunday forward to the Monday after.
+func nextWeekday(d value.Date) value.Date {
+	for d.Weekday() == time.Saturday || d.Weekday() == time.Sunday {
+		d = d.AddDays(1)
+	}
+	return d
 }
 
 // fetchFrom returns the first date to fetch for one ETF, with the rules
 // of the LLD in this order:
 //
 //  1. A purchase before the earliest stored price: from the first
-//     purchase. This is the backfill.
+//     purchase. This is the backfill. The check uses the first weekday on
+//     or after the purchase, because a weekend date has no price.
 //  2. Stored prices: from the day after the latest one.
 //  3. Purchases but no prices: from the first purchase.
 //  4. No prices and no purchases: from today minus 30 days.
 func fetchFrom(today, firstPurchase value.Date, hasPurchase bool, firstPrice, lastPrice value.Date, hasPrices bool) value.Date {
 	switch {
-	case hasPurchase && hasPrices && firstPurchase.Before(firstPrice):
+	case hasPurchase && hasPrices && nextWeekday(firstPurchase).Before(firstPrice):
 		return firstPurchase
 	case hasPrices:
 		return lastPrice.AddDays(1)
