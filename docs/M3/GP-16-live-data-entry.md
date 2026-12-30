@@ -5,7 +5,7 @@
 | Milestone | M3, data entry |
 | Status | Open |
 | Branch | `GP-16-live-data-entry` |
-| Depends on | GP-7, GP-15 |
+| Depends on | GP-7, GP-17 |
 
 ## Goal
 
@@ -63,6 +63,7 @@ The backfill uses 1 EODHD call for each ETF.
 ## References
 
 - [GP-7 First deploy to the homelab](../M1/GP-7-first-deploy.md)
+- [GP-17 Check the ticker with EODHD](GP-17-ticker-check.md)
 - [LLD: Price fetcher](../LLD.md#price-fetcher)
 - [LLD: Backup](../LLD.md#backup)
 - [LLD to-do: Constraints to keep in view](../LLD-todo.md#constraints-to-keep-in-view)
