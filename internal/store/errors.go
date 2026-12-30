@@ -6,18 +6,17 @@ import (
 	"fmt"
 	"strings"
 
+	"github.com/mcrors/glidepath/internal/domain"
 	"modernc.org/sqlite"
 	sqlite3 "modernc.org/sqlite/lib"
 )
 
+// The named errors of the store. They are the domain errors, so the web
+// layer can check them without an import of store.
 var (
-	// ErrNotFound means that no row has the given ID.
-	ErrNotFound = errors.New("not found")
-	// ErrInUse means that other rows still refer to the row, so the
-	// delete or change is not possible.
-	ErrInUse = errors.New("in use")
-	// ErrDuplicate means that a row with the same unique values exists.
-	ErrDuplicate = errors.New("duplicate")
+	ErrNotFound  = domain.ErrNotFound
+	ErrInUse     = domain.ErrInUse
+	ErrDuplicate = domain.ErrDuplicate
 )
 
 // mapError converts a database error into ErrNotFound, ErrInUse or

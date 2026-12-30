@@ -26,6 +26,13 @@ var staticFiles embed.FS
 // Store is what the handlers read. *store.Store implements it.
 type Store interface {
 	Ping(ctx context.Context) error
+
+	ListCategories(ctx context.Context) ([]domain.Category, error)
+	GetCategory(ctx context.Context, id int64) (domain.Category, error)
+	CreateCategory(ctx context.Context, name string, targetBP int64) (int64, error)
+	UpdateCategory(ctx context.Context, c domain.Category) error
+	DeleteCategory(ctx context.Context, id int64) error
+
 	ListETFs(ctx context.Context) ([]domain.ETF, error)
 	LatestPrices(ctx context.Context) (map[int64]domain.Price, error)
 }
@@ -66,7 +73,7 @@ type Server struct {
 
 // New parses the templates and returns the HTTP handler of the app.
 func New(opts Options) (http.Handler, error) {
-	pages, shared, err := parseTemplates("dashboard")
+	pages, shared, err := parseTemplates("dashboard", "categories")
 	if err != nil {
 		return nil, err
 	}
@@ -98,6 +105,12 @@ func (s *Server) routes() http.Handler {
 
 	mux := http.NewServeMux()
 	mux.HandleFunc("GET /{$}", s.dashboard)
+	mux.HandleFunc("GET /categories", s.listCategories)
+	mux.HandleFunc("POST /categories", s.createCategory)
+	mux.HandleFunc("GET /categories/{id}", s.categoryRow)
+	mux.HandleFunc("GET /categories/{id}/edit", s.editCategoryRow)
+	mux.HandleFunc("PUT /categories/{id}", s.updateCategory)
+	mux.HandleFunc("DELETE /categories/{id}", s.deleteCategory)
 	mux.HandleFunc("GET /healthz", s.healthz)
 	mux.Handle("GET /static/", http.StripPrefix("/static/", http.FileServerFS(static)))
 	return mux
@@ -123,7 +136,7 @@ func (s *Server) newPageData(activePath string) pageData {
 		{Label: "Spread", Path: "/spread"},
 		{Label: "Purchases", Path: "/purchases"},
 		{Label: "ETFs", Path: "/etfs"},
-		{Label: "Categories", Path: "/categories"},
+		{Label: "Categories", Path: "/categories", Ready: true},
 	}
 	for i := range nav {
 		nav[i].Active = nav[i].Path == activePath

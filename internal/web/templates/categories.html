@@ -1,0 +1,95 @@
+{{define "title"}}Categories{{end}}
+
+{{define "content"}}
+<h1 class="text-2xl font-semibold mb-6">Categories</h1>
+
+{{template "target-banner" .Banner}}
+
+<div class="grid gap-6">
+  <div class="card bg-base-100 shadow-sm">
+    <div class="card-body">
+      {{template "category-table" .Rows}}
+    </div>
+  </div>
+
+  <div class="card bg-base-100 shadow-sm">
+    <div class="card-body">
+      <h2 class="card-title">Add a category</h2>
+      {{template "category-form" .Add}}
+    </div>
+  </div>
+</div>
+{{end}}
+
+{{/* Add, save and delete replace this whole container. A response must
+     not start with a <tr> and then carry an out-of-band <div>: the HTML
+     parser moves the <div> when it reads table rows. */}}
+{{define "category-table"}}
+<div id="category-table" class="overflow-x-auto">
+  <table class="table">
+    <thead>
+      <tr><th>Name</th><th class="text-right">Target</th><th></th></tr>
+    </thead>
+    <tbody>
+      {{range .}}{{template "category-row" .}}{{else}}
+      <tr><td colspan="3" class="text-base-content/60">No categories yet</td></tr>
+      {{end}}
+    </tbody>
+  </table>
+</div>
+{{end}}
+
+{{define "category-row"}}
+<tr id="category-{{.ID}}">
+  <td>{{.Name}}</td>
+  <td class="text-right font-mono">{{.Target}}%</td>
+  <td class="text-right whitespace-nowrap">
+    <button class="btn btn-ghost btn-xs" hx-get="/categories/{{.ID}}/edit" hx-target="closest tr" hx-swap="outerHTML">Edit</button>
+    <button class="btn btn-ghost btn-xs text-error" hx-delete="/categories/{{.ID}}" hx-target="#category-table" hx-swap="outerHTML" hx-confirm="Delete this category?">Delete</button>
+  </td>
+</tr>
+{{end}}
+
+{{define "category-edit-row"}}
+<tr id="category-{{.ID}}">
+  <td>
+    <input name="name" value="{{.Name}}" aria-label="Name" class="input input-sm w-full{{if .Errors.name}} input-error{{end}}">
+    {{with .Errors.name}}<p class="text-error text-xs mt-1">{{.}}</p>{{end}}
+  </td>
+  <td class="text-right">
+    <input name="target" value="{{.Target}}" aria-label="Target %" inputmode="decimal" class="input input-sm w-24 text-right font-mono{{if .Errors.target}} input-error{{end}}">
+    {{with .Errors.target}}<p class="text-error text-xs mt-1">{{.}}</p>{{end}}
+  </td>
+  <td class="text-right whitespace-nowrap">
+    <button class="btn btn-primary btn-xs" hx-put="/categories/{{.ID}}" hx-include="closest tr" hx-target="#category-table" hx-swap="outerHTML">Save</button>
+    <button class="btn btn-ghost btn-xs" hx-get="/categories/{{.ID}}" hx-target="closest tr" hx-swap="outerHTML">Cancel</button>
+  </td>
+</tr>
+{{end}}
+
+{{define "category-form"}}
+<form id="category-add-form"{{if .OOB}} hx-swap-oob="true"{{end}} hx-post="/categories" hx-target="#category-table" hx-swap="outerHTML" class="flex flex-wrap items-start gap-3">
+  <div>
+    <input name="name" value="{{.Name}}" placeholder="Name, such as Bonds" aria-label="Name" class="input{{if .Errors.name}} input-error{{end}}">
+    {{with .Errors.name}}<p class="text-error text-sm mt-1">{{.}}</p>{{end}}
+  </div>
+  <div>
+    <label class="input w-36{{if .Errors.target}} input-error{{end}}">
+      <input name="target" value="{{.Target}}" placeholder="Target" aria-label="Target %" inputmode="decimal" class="text-right font-mono">
+      <span class="text-base-content/60">%</span>
+    </label>
+    {{with .Errors.target}}<p class="text-error text-sm mt-1">{{.}}</p>{{end}}
+  </div>
+  <button class="btn btn-primary">Add</button>
+</form>
+{{end}}
+
+{{define "target-banner"}}
+<div id="target-banner"{{if .OOB}} hx-swap-oob="true"{{end}}>
+  {{if .Show}}
+  <div role="alert" class="alert alert-warning mb-6">
+    <span>Targets total {{.Total}}%. They must total 100% before the spread can run.</span>
+  </div>
+  {{end}}
+</div>
+{{end}}

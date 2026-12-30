@@ -76,4 +76,4 @@ POST   /etfs/{id}/default         set as default
 - [PRD: US2 Manage ETFs](../PRD.md#user-stories)
 - [LLD: Pages and routes](../LLD.md#pages-and-routes)
 - [LLD: Store](../LLD.md#store)
-- [GP-13 Categories page](GP-13-categories.md)
+- [GP-13 Categories page](GP-13-categories-DONE.md)

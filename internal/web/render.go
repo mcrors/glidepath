@@ -75,6 +75,55 @@ func (s *Server) execute(w http.ResponseWriter, r *http.Request, page, name stri
 	buf.WriteTo(w)
 }
 
+// part is one named template of a page, with its data.
+type part struct {
+	name string
+	data any
+}
+
+// parts writes several partials of a page in one response, such as a
+// table body and an out-of-band banner.
+func (s *Server) parts(w http.ResponseWriter, r *http.Request, page string, status int, ps ...part) {
+	t, ok := s.pages[page]
+	if !ok {
+		s.serverError(w, r, fmt.Errorf("no page %q", page))
+		return
+	}
+	var buf bytes.Buffer
+	for _, p := range ps {
+		if err := t.ExecuteTemplate(&buf, p.name, p.data); err != nil {
+			s.serverError(w, r, fmt.Errorf("render %s/%s: %w", page, p.name, err))
+			return
+		}
+	}
+	w.Header().Set("Content-Type", "text/html; charset=utf-8")
+	w.WriteHeader(status)
+	buf.WriteTo(w)
+}
+
+// retarget makes htmx swap the response into target, in place of the
+// target of the element that sent the request.
+func retarget(w http.ResponseWriter, target, swap string) {
+	w.Header().Set("HX-Retarget", target)
+	w.Header().Set("HX-Reswap", swap)
+}
+
+// flash answers with a message in the #flash banner, such as "This
+// category still holds ETFs". The part of the page that sent the request
+// stays as it was. The layout tells htmx to swap 404 and 409.
+func (s *Server) flash(w http.ResponseWriter, status int, message string) {
+	var buf bytes.Buffer
+	if err := s.shared.ExecuteTemplate(&buf, "flash", message); err != nil {
+		s.log.Error("render flash", "error", err)
+		http.Error(w, message, status)
+		return
+	}
+	retarget(w, "#flash", "innerHTML")
+	w.Header().Set("Content-Type", "text/html; charset=utf-8")
+	w.WriteHeader(status)
+	buf.WriteTo(w)
+}
+
 const serverErrorText = "Something went wrong. Check the log for details."
 
 // serverError logs err and answers 500. For an htmx request, the answer
@@ -93,8 +142,7 @@ func (s *Server) serverError(w http.ResponseWriter, r *http.Request, err error) 
 		http.Error(w, serverErrorText, http.StatusInternalServerError)
 		return
 	}
-	w.Header().Set("HX-Retarget", "#flash")
-	w.Header().Set("HX-Reswap", "innerHTML")
+	retarget(w, "#flash", "innerHTML")
 	w.Header().Set("Content-Type", "text/html; charset=utf-8")
 	w.WriteHeader(http.StatusInternalServerError)
 	buf.WriteTo(w)
