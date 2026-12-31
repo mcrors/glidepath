@@ -79,6 +79,7 @@ To merge a complete ticket:
 | [GP-24](M6/GP-24-refetch-prices-DONE.md) | M6 | Refetch the prices of an ETF |
 | [GP-25](M6/GP-25-domain-value-series.md) | M6 | Domain value series |
 | [GP-26](M6/GP-26-dashboard-charts.md) | M6 | Dashboard tabs and the value chart (US6) |
+| [GP-27](M6/GP-27-purchase-etf-select.md) | M6 | Show only the ticker in the ETF select of a purchase |
 
 ## Later versions
 
