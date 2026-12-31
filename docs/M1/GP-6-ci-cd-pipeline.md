@@ -41,7 +41,7 @@ The pipeline uses the `docker-nuc` pod template, with the `docker-nuc` label. `h
 | --- | --- | --- |
 | Test | All | `make check` in the `golang` container. |
 | Build and push | `main` only | Wait for the Docker daemon. Create a `buildx` builder with the `docker-container` driver. Build `linux/amd64` and `linux/arm64` and push `docker.io/rhoulihan/glidepath:<short commit hash>`. |
-| Deploy | `main` only | `kubectl -n glidepath set image deployment/glidepath glidepath=docker.io/rhoulihan/glidepath:<short commit hash>`, then `kubectl -n glidepath rollout status deployment/glidepath --timeout=120s`. |
+| Deploy | `main` only | With `kubectl` run through `dind`: `kubectl -n glidepath set image deployment/glidepath glidepath=docker.io/rhoulihan/glidepath:<short commit hash>`, then `kubectl -n glidepath rollout status deployment/glidepath --timeout=120s`. |
 | Smoke test | `main` only | `curl -fsS https://glidepath.houli.eu/healthz`. |
 
 These are the rules:
@@ -68,7 +68,7 @@ These are the rules:
 2. ~~Whether the cluster allows rootless BuildKit in an agent pod.~~ Not needed: Docker-in-Docker, as the other pipeline uses.
 3. ~~The credential IDs that Jenkins uses, or new ones to create.~~ `dockerhub` exists. `glidepath-kubeconfig` is new.
 4. ~~How other repos with a `Jenkinsfile` on this Jenkins do the same steps.~~ `nfty-signal-bridge` builds and pushes with `docker` after a wait for the daemon. It has no test or deploy stage.
-5. Where `kubectl` comes from in the Deploy stage: a pinned `registry.k8s.io/kubectl` image run through `dind`, or a `kubectl` container in the `docker-nuc` template.
+5. ~~Where `kubectl` comes from in the Deploy stage.~~ A pinned `registry.k8s.io/kubectl:v1.32.13` image, run through `dind` with the credential file mounted read-only. A test build on 2026-12-31 authenticated as `glidepath-deployer`, and Jenkins masked the file path in the log.
 6. How the `newTag` in `deploy/kustomization.yaml` and a manual `kubectl apply -k deploy/` stay in step with the image that the pipeline deploys.
 
 ## Out of scope
