@@ -15,7 +15,7 @@ resources:
   - ingress.yaml
 
 # The image name and tag. A move to another registry changes newName
-# only. CI sets newTag with "kustomize edit set image".
+# only.
 images:
   - name: glidepath
     newName: docker.io/rhoulihan/glidepath

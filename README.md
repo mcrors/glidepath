@@ -87,14 +87,31 @@ To run with no calls, start it with `GLIDEPATH_EODHD_API_KEY=` set to empty. Pri
 | --- | --- |
 | `make image-local` | Builds the image for this machine and loads it into the local Docker. It pushes nothing. |
 | `make image` | Builds `linux/amd64` and `linux/arm64` and pushes `docker.io/rhoulihan/glidepath:<commit>`. It refuses a working tree with uncommitted changes. |
+| `make deploy` | Applies the manifests in `deploy/` with the image tag that runs now in the cluster. `make deploy DRY_RUN=1` only checks them on the server. |
 
-To deploy, set the image tag in `deploy/kustomization.yaml`, then:
+The CI pipeline ([GP-6](docs/M1/GP-6-ci-cd-pipeline.md)) owns the image, and you own the manifests:
+
+- **New image.** A merge to `main` builds and deploys it, with `kubectl set image`. Until GP-6 is done, run `make image`, then `kubectl -n glidepath set image deployment/glidepath glidepath=docker.io/rhoulihan/glidepath:<commit>`.
+- **Manifest change.** Run `make deploy`. It reads the live image from the cluster and applies the manifests with server-side apply, as the field manager `glidepath-make-deploy`. The image stays as CI set it.
+
+Do not run `kubectl apply -k deploy/` yourself. The `newTag` in `deploy/kustomization.yaml` is only a fallback, and it is usually older than the live image:
+
+| Command | Result |
+| --- | --- |
+| `make deploy` | The manifests change. The image stays the same. |
+| `kubectl apply --server-side -k deploy/` | Fails with a conflict on the image if the tag in git is not the live tag. Nothing changes. |
+| `kubectl apply -k deploy/` | The app rolls back to the tag in git. To recover, set the correct image again with `kubectl set image`. |
+
+One-time setup of a new cluster, before the first deploy:
 
 ```
-kubectl apply -f deploy/namespace.yaml        # one time only
-kubectl -n glidepath create secret generic glidepath-eodhd --from-literal=api-key=...   # one time only
+kubectl apply -f deploy/namespace.yaml
+printf 'EODHD key: '; read -rs KEY; echo; printf %s "$KEY" | kubectl -n glidepath create secret generic glidepath-eodhd --from-file=api-key=/dev/stdin; unset KEY
+kubectl apply -f deploy/ci/
 kubectl apply -k deploy/
 ```
+
+`make deploy` needs a running Deployment, so the first deploy uses `kubectl apply -k deploy/` with the tag in git.
 
 [GP-7](docs/M1/GP-7-first-deploy-DONE.md) has the full steps and checks for the first deploy.
 

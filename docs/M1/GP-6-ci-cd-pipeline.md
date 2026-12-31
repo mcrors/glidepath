@@ -48,7 +48,7 @@ These are the rules:
 
 - **Image tag.** The short commit hash, the same value that `make image` uses. Jenkins never pushes a `-dirty` tag or `latest`.
 - **`buildx` builder.** The plain Docker driver inside `dind` cannot push a multi-platform image, so the pipeline creates a `docker-container` builder.
-- **Image only.** The pipeline changes the image of the Deployment and nothing else. You apply a change to the manifests by hand, with `kubectl apply -k deploy/`.
+- **Image only.** The pipeline changes the image of the Deployment and nothing else. You apply a change to the manifests by hand, with `make deploy`.
 - **No commit back.** Jenkins does not commit the new image tag to git. A commit from Jenkins would start a new scan and a new build.
 - **Failure.** A failed stage stops the pipeline. If the rollout does not become ready, the fix is a new commit or `kubectl -n glidepath rollout undo deployment/glidepath`.
 
@@ -69,7 +69,7 @@ These are the rules:
 3. ~~The credential IDs that Jenkins uses, or new ones to create.~~ `dockerhub` exists. `glidepath-kubeconfig` is new.
 4. ~~How other repos with a `Jenkinsfile` on this Jenkins do the same steps.~~ `nfty-signal-bridge` builds and pushes with `docker` after a wait for the daemon. It has no test or deploy stage.
 5. ~~Where `kubectl` comes from in the Deploy stage.~~ A pinned `registry.k8s.io/kubectl:v1.32.13` image, run through `dind` with the credential file mounted read-only. A test build on 2026-12-31 authenticated as `glidepath-deployer`, and Jenkins masked the file path in the log.
-6. How the `newTag` in `deploy/kustomization.yaml` and a manual `kubectl apply -k deploy/` stay in step with the image that the pipeline deploys.
+6. ~~How the `newTag` in `deploy/kustomization.yaml` and a manual `kubectl apply -k deploy/` stay in step with the image that the pipeline deploys.~~ `make deploy` reads the live image from the cluster and applies the manifests with that tag, with server-side apply as the field manager `glidepath-make-deploy`. A `kubectl apply --server-side -k deploy/` with a stale tag then fails with a conflict. A client-side `kubectl apply -k deploy/` still rolls back to the tag in git, so the README names `make deploy` as the only manual path. `newTag` stays in git as the fallback for the first deploy. A missing tag would give `:latest`, and with `Recreate` a failed pull is an outage.
 
 ## Out of scope
 
@@ -86,6 +86,8 @@ These are the rules:
 5. The Kubernetes credential can change only the image of the `glidepath` Deployment. `kubectl auth can-i` as the ServiceAccount proves this. Done on 2026-12-31: allowed `get`, `watch` and `patch` on `deployment/glidepath`; denied for other Deployments, `create`, `update`, `delete`, Secrets, Pods, `pods/exec`, the Ingress, the PVC, RoleBindings and other namespaces. `set image` and `rollout status` work as the ServiceAccount.
 6. During the first build, the pod has the `docker-nuc` memory limits on `dind`, and the workspace is mounted in the `golang` container.
 7. The Jenkins log does not show the Docker Hub token, the kubeconfig or the EODHD key.
+8. After a CI deploy, `make deploy` keeps the CI image, and the pod does not restart.
+9. After a CI deploy, `kubectl apply --server-side -k deploy/ --dry-run=server` fails with a conflict on the image.
 
 ## References
 

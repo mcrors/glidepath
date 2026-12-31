@@ -659,7 +659,7 @@ ENTRYPOINT ["/glidepath"]
 
 ## k3s manifests
 
-Plain YAML files in `deploy/`, with a `kustomization.yaml`. Apply them with `kubectl apply -k deploy/`. No Helm is necessary, because `kubectl` includes kustomize.
+Plain YAML files in `deploy/`, with a `kustomization.yaml`. No Helm is necessary, because `kubectl` includes kustomize. The CI pipeline changes only the image, with `kubectl set image`. `make deploy` applies a change to the manifests with server-side apply and the live image tag, so it does not undo a CI deploy. The `newTag` in git is a fallback for the first deploy.
 
 | File | Content |
 | --- | --- |

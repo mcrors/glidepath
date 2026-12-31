@@ -1,4 +1,4 @@
-.PHONY: test check test-live build css tailwind dev vendor image image-local clean
+.PHONY: test check test-live build css tailwind dev vendor image image-local deploy clean
 
 # Local settings, such as GLIDEPATH_EODHD_API_KEY. Git ignores .env; see
 # .env.example. Each NAME=value line becomes an exported variable.
@@ -94,6 +94,25 @@ image:
 # for a test with docker run. It pushes nothing.
 image-local:
 	docker buildx build --build-arg VERSION=$(VERSION) -t glidepath:$(VERSION) --load .
+
+deploy:
+	@live=$$(kubectl -n glidepath get deployment glidepath \
+		-o jsonpath='{.spec.template.spec.containers[?(@.name=="glidepath")].image}') || exit 1; \
+	case "$$live" in \
+		$(IMAGE):*) ;; \
+		*) echo "The live image '$$live' is not $(IMAGE):<tag>. Deploy refused." >&2; exit 1;; \
+	esac; \
+	mkdir -p tmp && tmp=$$(mktemp -d tmp/deploy.XXXXXX) && trap 'rm -rf "$$tmp"' EXIT && \
+	printf '%s\n' \
+		'apiVersion: kustomize.config.k8s.io/v1beta1' \
+		'kind: Kustomization' \
+		'resources:' \
+		'  - ../../deploy' \
+		'images:' \
+		'  - name: $(IMAGE)' \
+		"    newTag: $${live##*:}" > "$$tmp/kustomization.yaml" && \
+	echo "Deploying the manifests with the live image $$live" && \
+	kubectl apply --server-side --field-manager=glidepath-make-deploy -k "$$tmp" $(if $(DRY_RUN),--dry-run=server)
 
 clean:
 	rm -rf bin $(CSS_OUT)
