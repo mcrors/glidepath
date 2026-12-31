@@ -5,7 +5,7 @@
 | Milestone | M1, walking skeleton on k3s |
 | Status | Open |
 | Branch | `GP-6-ci-cd-pipeline` |
-| Depends on | GP-7 |
+| Depends on | GP-7, the `docker-nuc` pod template and the `glidepath-kubeconfig` credential in `home-lab` |
 
 ## Goal
 
@@ -13,51 +13,63 @@ Make a merge to `main` test, build, push and deploy Glidepath with no manual ste
 
 ## Background
 
-- The homelab Jenkins scans the `mcrors` GitHub account every 10 to 15 minutes. It runs the `Jenkinsfile` of each repo and branch that has changes.
-- Jenkins runs each build in a pod on the k3s cluster, through the Kubernetes plugin. The pod has no Docker daemon.
-- GP-7 deploys the app by hand first. This ticket automates the same steps.
+- The homelab Jenkins scans the `mcrors` GitHub account every 15 minutes. It runs the `Jenkinsfile` of each repo and branch that has changes. It discovers branches and same-repo pull requests, and no fork pull requests.
+- Jenkins runs each build in a pod on the k3s cluster, through the Kubernetes plugin. The cloud is `kubernetes`, and the agent pods run in the `jenkins` namespace.
+- The `home-lab` repo deploys Jenkins with Ansible and the `jenkinsci/jenkins` Helm chart, in `infra/roles/jenkins/`.
+- GP-7 deployed the app by hand. This ticket automates the deploy of a new image.
 
 ## Scope
 
-### `Jenkinsfile` at the repo root
+### Build pod
 
-The pipeline uses a pod agent with three containers:
+The pipeline uses the `docker-nuc` pod template, with the `docker-nuc` label. `home-lab` defines it. It runs on `lib-nuc-01`, which is `amd64`:
 
 | Container | Use |
 | --- | --- |
+| `jnlp` | Jenkins agent process |
 | `golang:1.27` | `make check` |
-| BuildKit, rootless if the cluster allows it | Image build and push |
-| A small image with `kubectl` and `kustomize` | Deploy |
+| `dind`, privileged, bound to `127.0.0.1:2375` | Docker daemon |
+| `docker` | Docker client with `buildx` |
+
+- **Why Docker-in-Docker.** The `docker-arm64` template and the `nfty-signal-bridge` pipeline already use it on this cluster. Rootless BuildKit is not tested on this cluster, and it does not change the memory needs.
+- **Why the nuc.** A cold compile of the pure-Go SQLite driver peaks at about 800 MB in one process, and `go test -race` at about 1 GB. BuildKit builds the two platforms in parallel. The template on the pis has a 1 GiB limit for `dind`. `docker-nuc` gives `dind` and `golang` 4 GiB and 4 CPU each.
+- **`arm64` from an `amd64` node.** The Dockerfile build stage runs on the build platform and cross-compiles Go for the target platform. The run stage has only `COPY` steps. So the nuc builds the `arm64` image with no emulation.
+
+### `Jenkinsfile` at the repo root
 
 | Stage | Branches | Action |
 | --- | --- | --- |
-| Test | All | `make check`. |
-| Build and push | `main` only | BuildKit builds `linux/amd64` and `linux/arm64` and pushes `docker.io/rhoulihan/glidepath:<short commit hash>`. |
-| Deploy | `main` only | `kustomize edit set image` in the workspace copy of `deploy/`, then `kubectl apply -k deploy/`, then `kubectl -n glidepath rollout status deployment/glidepath --timeout=120s`. |
+| Test | All | `make check` in the `golang` container. |
+| Build and push | `main` only | Wait for the Docker daemon. Create a `buildx` builder with the `docker-container` driver. Build `linux/amd64` and `linux/arm64` and push `docker.io/rhoulihan/glidepath:<short commit hash>`. |
+| Deploy | `main` only | `kubectl -n glidepath set image deployment/glidepath glidepath=docker.io/rhoulihan/glidepath:<short commit hash>`, then `kubectl -n glidepath rollout status deployment/glidepath --timeout=120s`. |
 | Smoke test | `main` only | `curl -fsS https://glidepath.houli.eu/healthz`. |
 
 These are the rules:
 
 - **Image tag.** The short commit hash, the same value that `make image` uses. Jenkins never pushes a `-dirty` tag or `latest`.
-- **No QEMU.** The Dockerfile build stage runs on the native platform and cross-compiles Go. The run stage has no `RUN` step. BuildKit can build both platforms without CPU emulation.
+- **`buildx` builder.** The plain Docker driver inside `dind` cannot push a multi-platform image, so the pipeline creates a `docker-container` builder.
+- **Image only.** The pipeline changes the image of the Deployment and nothing else. You apply a change to the manifests by hand, with `kubectl apply -k deploy/`.
 - **No commit back.** Jenkins does not commit the new image tag to git. A commit from Jenkins would start a new scan and a new build.
 - **Failure.** A failed stage stops the pipeline. If the rollout does not become ready, the fix is a new commit or `kubectl -n glidepath rollout undo deployment/glidepath`.
 
 ### Credentials and access
 
-- **Docker Hub.** A Jenkins credential with a Docker Hub access token for `rhoulihan`, with read and write scope. Not the account password.
-- **Kubernetes.** A ServiceAccount for the agent pod, with a Role and a RoleBinding in the `glidepath` namespace only. The Role allows `get`, `list`, `watch`, `create`, `update` and `patch` on Deployments, Services, Ingresses and PersistentVolumeClaims, and `get` and `list` on Pods for the rollout status.
-- **No cluster scope.** The pipeline does not create the namespace or the EODHD Secret. They exist from GP-7. `deploy/kustomization.yaml` does not include `namespace.yaml`.
-- The RBAC manifests go in `deploy/ci/`. You apply them one time by hand. They are not part of the app kustomization.
+- **Docker Hub.** The existing `dockerhub` credential: an access token for `rhoulihan`. A personal Docker Hub token cannot be limited to one repository, so it can write to all of them.
+- **Kubernetes.** The ServiceAccount `glidepath-deployer` in the `glidepath` namespace. Its Role allows `get`, `list`, `watch` and `patch` on the Deployment named `glidepath` only. It cannot read Secrets or Pods, and it cannot change the Ingress, the volume or any other object.
+- **Token.** A long-lived ServiceAccount token from the Secret `glidepath-deployer-token`. A kubeconfig with this token, the cluster CA and the server `https://kubernetes.default.svc` goes into Ansible Vault in `home-lab`. JCasC defines it as the secret file credential `glidepath-kubeconfig`. The Deploy stage uses it with `withCredentials` only. To rotate it, delete and apply the token Secret again, and replace the vault value.
+- **Credential scope.** JCasC can define a credential as global, or on the `mcrors` org folder. It cannot define one on the Glidepath folder, because the org scan creates that folder. So every repo in the account can use `glidepath-kubeconfig`. The Role is what limits the damage of a misuse: the token can change the image of one Deployment.
+- **Branches.** Jenkins cannot limit a credential to one branch. A `when { branch 'main' }` condition in the `Jenkinsfile` is a convenience, because a branch can change its own `Jenkinsfile`. The control is that only the owner can push to the repo, and that Jenkins does not build fork pull requests.
+- **No cluster scope.** The pipeline does not create the namespace, the EODHD Secret or the RBAC objects.
+- **RBAC manifests.** `deploy/ci/` holds the ServiceAccount, the Role, the RoleBinding and the token Secret. You apply them one time by hand with `kubectl apply -f deploy/ci/`. They are not part of the app kustomization. Applied on 2026-12-31.
 
 ## Open before start
 
-Look at the homelab setup on the homelab network, and fill in these items:
-
-1. The name of the Kubernetes cloud in Jenkins, and the namespace where the agent pods run.
-2. Whether the cluster allows rootless BuildKit in an agent pod, or needs a privileged pod or a BuildKit daemon in the cluster.
-3. The credential IDs that Jenkins uses, or new ones to create.
-4. How other repos with a `Jenkinsfile` on this Jenkins do the same steps, if any do. Copy their pattern where possible.
+1. ~~The name of the Kubernetes cloud in Jenkins, and the namespace where the agent pods run.~~ `kubernetes`, namespace `jenkins`.
+2. ~~Whether the cluster allows rootless BuildKit in an agent pod.~~ Not needed: Docker-in-Docker, as the other pipeline uses.
+3. ~~The credential IDs that Jenkins uses, or new ones to create.~~ `dockerhub` exists. `glidepath-kubeconfig` is new.
+4. ~~How other repos with a `Jenkinsfile` on this Jenkins do the same steps.~~ `nfty-signal-bridge` builds and pushes with `docker` after a wait for the daemon. It has no test or deploy stage.
+5. Where `kubectl` comes from in the Deploy stage: a pinned `registry.k8s.io/kubectl` image run through `dind`, or a `kubectl` container in the `docker-nuc` template.
+6. How the `newTag` in `deploy/kustomization.yaml` and a manual `kubectl apply -k deploy/` stay in step with the image that the pipeline deploys.
 
 ## Out of scope
 
@@ -71,8 +83,9 @@ Look at the homelab setup on the homelab network, and fill in these items:
 2. A merge to `main` runs all four stages within one scan interval.
 3. After the run, `docker buildx imagetools inspect docker.io/rhoulihan/glidepath:<hash>` shows both platforms.
 4. After the run, the pod in the cluster uses the image with the new hash, and the page footer shows the same hash.
-5. The Kubernetes credentials cannot change anything outside the `glidepath` namespace. A test with `kubectl auth can-i` as the ServiceAccount proves this.
-6. The Jenkins log does not show the Docker Hub token or the EODHD key.
+5. The Kubernetes credential can change only the image of the `glidepath` Deployment. `kubectl auth can-i` as the ServiceAccount proves this. Done on 2026-12-31: allowed `get`, `watch` and `patch` on `deployment/glidepath`; denied for other Deployments, `create`, `update`, `delete`, Secrets, Pods, `pods/exec`, the Ingress, the PVC, RoleBindings and other namespaces. `set image` and `rollout status` work as the ServiceAccount.
+6. During the first build, the pod has the `docker-nuc` memory limits on `dind`, and the workspace is mounted in the `golang` container.
+7. The Jenkins log does not show the Docker Hub token, the kubeconfig or the EODHD key.
 
 ## References
 
@@ -81,3 +94,4 @@ Look at the homelab setup on the homelab network, and fill in these items:
 - [GP-7 First deploy to the homelab](GP-7-first-deploy-DONE.md)
 - [LLD: Container image and build](../LLD.md#container-image-and-build)
 - [LLD: k3s manifests](../LLD.md#k3s-manifests)
+- `home-lab`: `docs/jenkins/jenkins-prd.md` and `infra/roles/jenkins/files/values.yaml`

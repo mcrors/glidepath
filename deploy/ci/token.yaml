@@ -1,0 +1,10 @@
+apiVersion: v1
+kind: Secret
+metadata:
+  name: glidepath-deployer-token
+  namespace: glidepath
+  labels:
+    app.kubernetes.io/name: glidepath
+  annotations:
+    kubernetes.io/service-account.name: glidepath-deployer
+type: kubernetes.io/service-account-token

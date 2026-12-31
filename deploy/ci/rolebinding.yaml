@@ -1,0 +1,15 @@
+apiVersion: rbac.authorization.k8s.io/v1
+kind: RoleBinding
+metadata:
+  name: glidepath-deployer
+  namespace: glidepath
+  labels:
+    app.kubernetes.io/name: glidepath
+roleRef:
+  apiGroup: rbac.authorization.k8s.io
+  kind: Role
+  name: glidepath-deployer
+subjects:
+  - kind: ServiceAccount
+    name: glidepath-deployer
+    namespace: glidepath
