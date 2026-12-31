@@ -6,9 +6,9 @@ Glidepath tracks a passive ETF portfolio and tells you how to split each new con
 
 | Milestone | Content | Status |
 | --- | --- | --- |
-| M1 | Walking skeleton on k3s | Code done. The first deploy (GP-7) and the CI/CD pipeline (GP-6) need the homelab network. |
+| M1 | Walking skeleton on k3s | Live at `https://glidepath.houli.eu` since 31 Dec 2026. The CI/CD pipeline (GP-6) is open. |
 | M2 | Prices from EODHD, fetcher, price status card | Done |
-| M3 | Categories, ETFs and purchases pages, ticker check, live data entry | Code done. The live data entry (GP-16) needs the homelab network, after GP-7. |
+| M3 | Categories, ETFs and purchases pages, ticker check, live data entry | Code done. The live data entry (GP-16) is next. |
 | M4 | Spread page | Done |
 | M5 | Performance | Done |
 | M6 | Price refetch, dashboard tabs, value chart | Next |
@@ -96,7 +96,7 @@ kubectl -n glidepath create secret generic glidepath-eodhd --from-literal=api-ke
 kubectl apply -k deploy/
 ```
 
-[GP-7](docs/M1/GP-7-first-deploy.md) has the full steps and checks for the first deploy.
+[GP-7](docs/M1/GP-7-first-deploy-DONE.md) has the full steps and checks for the first deploy.
 
 ## Configuration
 

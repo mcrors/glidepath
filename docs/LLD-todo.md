@@ -59,7 +59,7 @@ To merge a complete ticket:
 | [GP-4](M1/GP-4-container-image-DONE.md) | M1 | Container image |
 | [GP-5](M1/GP-5-k3s-manifests-DONE.md) | M1 | k3s manifests |
 | [GP-6](M1/GP-6-ci-cd-pipeline.md) | M1 | CI/CD pipeline in Jenkins |
-| [GP-7](M1/GP-7-first-deploy.md) | M1 | First deploy to the homelab |
+| [GP-7](M1/GP-7-first-deploy-DONE.md) | M1 | First deploy to the homelab |
 | [GP-08](M2/GP-08-domain-types-and-price-store-DONE.md) | M2 | Domain types and price store methods |
 | [GP-09](M2/GP-09-eodhd-client-DONE.md) | M2 | EODHD client |
 | [GP-10](M2/GP-10-fetcher-DONE.md) | M2 | Price fetcher |
@@ -91,7 +91,7 @@ To merge a complete ticket:
 - ~~EODHD client: test against the real API.~~ Done in GP-09 on 2026-12-30: the URL format, the `date` and `close` fields, the `XETRA` exchange code and the plain decimal numbers match. The response is the fixture `internal/prices/testdata/eodhd_eod.json`.
 - Backup: check that the Glidepath volume appears in the Longhorn backups. Do one restore test at the end of M3, when the database holds the purchases: restore to a new volume, start the app on it, check the dashboard.
 
-- TLS: copy the Ingress or IngressRoute pattern from `homepage.houli.eu` or `grafana.houli.eu`. Check that `https://glidepath.houli.eu` shows a valid certificate.
+- ~~TLS: copy the Ingress or IngressRoute pattern from `homepage.houli.eu` or `grafana.houli.eu`. Check that `https://glidepath.houli.eu` shows a valid certificate.~~ Done in GP-7 on 2026-12-31: Traefik serves the `houli-eu-wildcard` certificate by default, and `https://glidepath.houli.eu` shows it as valid.
 
 ## Placeholders to fill
 

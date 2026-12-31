@@ -17,13 +17,7 @@ This ticket needs access to the homelab network. Finish it by 1 February 2027, t
 
 ### Deploy
 
-1. On a clean `main`, run `make image`.
-2. Set the new tag in `deploy/kustomization.yaml` and commit it on this branch.
-3. Apply it:
-   ```
-   kubectl apply -k deploy/
-   kubectl -n glidepath rollout status deployment/glidepath --timeout=120s
-   ```
+GP-7 deployed the image `c38c714`, which holds all the app code up to GP-24. No new deploy is necessary.
 
 ### Data entry
 
@@ -57,12 +51,14 @@ The backfill uses 1 EODHD call for each ETF.
 1. The live app shows all categories, ETFs and opening purchases.
 2. The fetcher log shows a `fetched` line for each ETF, with `from` equal to the date of its first purchase.
 3. The price status card shows a latest close for each ETF and no errors.
-4. The restore test shows the same purchases as the live app.
-5. The LLD to-do "To verify" item for the backup is marked done.
+4. After `kubectl -n glidepath delete pod -l app.kubernetes.io/name=glidepath`, the new pod shows the same categories, ETFs and purchases.
+5. The Glidepath volume appears in the Longhorn backups after the next scheduled run at 01:00.
+6. The restore test shows the same purchases as the live app.
+7. The LLD to-do "To verify" item for the backup is marked done.
 
 ## References
 
-- [GP-7 First deploy to the homelab](../M1/GP-7-first-deploy.md)
+- [GP-7 First deploy to the homelab](../M1/GP-7-first-deploy-DONE.md)
 - [GP-17 Check the ticker with EODHD](GP-17-ticker-check-DONE.md)
 - [LLD: Price fetcher](../LLD.md#price-fetcher)
 - [LLD: Backup](../LLD.md#backup)

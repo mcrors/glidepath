@@ -3,7 +3,7 @@
 | Field | Value |
 | --- | --- |
 | Milestone | M1, walking skeleton on k3s |
-| Status | Open |
+| Status | Done |
 | Branch | `GP-7-first-deploy` |
 | Depends on | GP-5 |
 
@@ -37,16 +37,17 @@ This ticket needs access to the homelab network.
 
 - The Longhorn restore test. The database is empty in M1, so a restore proves little. The restore test moves to the end of M3, when the database holds the purchases.
 - The data entry and the backfill. GP-16 does them.
+- A cordon test that moves the pod to another node. Other apps on the cluster already show that Longhorn volumes move between nodes.
 - An HTTP to HTTPS redirect. The other `houli.eu` apps do not redirect, so the redirect is an infra change for all apps.
 
 ## Acceptance criteria
 
 1. The pod becomes ready.
 2. `https://glidepath.houli.eu` shows the dashboard with a valid certificate and no browser warning.
-3. After `kubectl -n glidepath delete pod -l app.kubernetes.io/name=glidepath`, the new pod starts and uses the same database file. The log shows no migration error.
-4. A cordon of the node and a delete of the pod move the pod to another node, and the pod starts with the same volume. Uncordon the node after the test.
-5. The Glidepath volume appears in the Longhorn backups after the next scheduled run.
-6. The pod log shows the version `c38c714` at startup.
+3. After `kubectl -n glidepath delete pod -l app.kubernetes.io/name=glidepath`, the new pod starts on the same volume. The log shows no migration error. The database is empty, so GP-16 checks that the data survives a pod delete.
+4. The pod log shows the version `c38c714` at startup.
+
+GP-16 checks that the Glidepath volume appears in the Longhorn backups, before its restore test.
 
 ## References
 

@@ -55,4 +55,4 @@ The exact TLS setup of the homelab is not known here. The Ingress has a `tls:` s
 - [LLD: k3s manifests](../LLD.md#k3s-manifests)
 - [LLD: TLS](../LLD.md#tls)
 - [LLD: Configuration and secrets](../LLD.md#configuration-and-secrets)
-- [GP-7 First deploy to the homelab](GP-7-first-deploy.md)
+- [GP-7 First deploy to the homelab](GP-7-first-deploy-DONE.md)
