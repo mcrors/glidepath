@@ -19,4 +19,4 @@ resources:
 images:
   - name: glidepath
     newName: docker.io/rhoulihan/glidepath
-    newTag: 8fbea20
+    newTag: c38c714

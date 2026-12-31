@@ -1,7 +1,3 @@
-# TLS: the homelab serves the houli.eu certificates at the Traefik layer.
-# Before the first deploy, compare this file with the Ingress or
-# IngressRoute of homepage.houli.eu or grafana.houli.eu, and copy their
-# TLS annotations or secretName if they have them.
 apiVersion: networking.k8s.io/v1
 kind: Ingress
 metadata:
