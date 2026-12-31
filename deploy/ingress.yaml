@@ -8,6 +8,7 @@ metadata:
   name: glidepath
   annotations:
     traefik.ingress.kubernetes.io/router.entrypoints: websecure
+    prometheus.io/probe: "true"
 spec:
   ingressClassName: traefik
   tls:
