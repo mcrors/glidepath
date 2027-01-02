@@ -3,7 +3,7 @@
 | Field | Value |
 | --- | --- |
 | Milestone | M1, walking skeleton on k3s |
-| Status | Open |
+| Status | Done |
 | Branch | `GP-6-ci-cd-pipeline` |
 | Depends on | GP-7, the `docker-nuc` pod template and the `glidepath-kubeconfig` credential in `home-lab` |
 
@@ -88,6 +88,24 @@ These are the rules:
 7. The Jenkins log does not show the Docker Hub token, the kubeconfig or the EODHD key.
 8. After a CI deploy, `make deploy` keeps the CI image, and the pod does not restart.
 9. After a CI deploy, `kubectl apply --server-side -k deploy/ --dry-run=server` fails with a conflict on the image.
+
+## Results
+
+Done on 2027-01-02.
+
+| # | Result |
+| --- | --- |
+| 1 | A push to `GP-6-ci-cd-pipeline` ran the Test stage only, and it passed. Build and push, Deploy and Smoke test were skipped. A failing test was not tried: a failed `sh` step fails a Jenkins build by default. |
+| 2 | The merge of `c0e7aeb` to `main` ran all four stages. The first run failed at the Docker Hub login, because the token had expired. After a new token, the run passed. |
+| 3 | `docker.io/rhoulihan/glidepath:c0e7aeb` has `linux/amd64` and `linux/arm64`. |
+| 4 | The Deployment, the startup log and the page footer show `c0e7aeb`. The Smoke test logged "The live page shows version c0e7aeb". |
+| 5 | Done on 2026-12-31, as recorded in that criterion. A test build through Jenkins on 2027-01-01 also authenticated as `glidepath-deployer`. |
+| 6 | The build pod ran on `lib-nuc-01` with 4 CPU and 4 GiB on `dind` and `golang`, and the workspace was mounted in all four containers. |
+| 7 | The Jenkins log masks the Docker Hub token and the kubeconfig path, and it contains no EODHD key. |
+| 8 | After the CI deploy, `make deploy` applied the four objects, the image stayed `c0e7aeb`, and the pod did not restart. |
+| 9 | After the CI deploy, `kubectl-set` alone owned the image field. `kubectl apply --server-side -k deploy/ --dry-run=server` with the git tag `c38c714` failed with a conflict on the image. |
+
+The merge of `775d472` (GP-16) is the second pipeline run on `main`. It was still to run when this ticket closed.
 
 ## References
 

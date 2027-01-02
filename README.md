@@ -6,7 +6,7 @@ Glidepath tracks a passive ETF portfolio and tells you how to split each new con
 
 | Milestone | Content | Status |
 | --- | --- | --- |
-| M1 | Walking skeleton on k3s | Live at `https://glidepath.houli.eu` since 31 Dec 2026. The CI/CD pipeline (GP-6) is open. |
+| M1 | Walking skeleton on k3s | Done. Live at `https://glidepath.houli.eu` since 31 Dec 2026. Jenkins tests every branch, and deploys each merge to `main`. |
 | M2 | Prices from EODHD, fetcher, price status card | Done |
 | M3 | Categories, ETFs and purchases pages, ticker check, live data entry | Done. The real holdings are live, and a Longhorn backup restores them. |
 | M4 | Spread page | Done |
@@ -89,9 +89,9 @@ To run with no calls, start it with `GLIDEPATH_EODHD_API_KEY=` set to empty. Pri
 | `make image` | Builds `linux/amd64` and `linux/arm64` and pushes `docker.io/rhoulihan/glidepath:<commit>`. It refuses a working tree with uncommitted changes. |
 | `make deploy` | Applies the manifests in `deploy/` with the image tag that runs now in the cluster. `make deploy DRY_RUN=1` only checks them on the server. |
 
-The CI pipeline ([GP-6](docs/M1/GP-6-ci-cd-pipeline.md)) owns the image, and you own the manifests:
+The CI pipeline ([GP-6](docs/M1/GP-6-ci-cd-pipeline-DONE.md)) owns the image, and you own the manifests:
 
-- **New image.** A merge to `main` builds and deploys it, with `kubectl set image`. Until GP-6 is done, run `make image`, then `kubectl -n glidepath set image deployment/glidepath glidepath=docker.io/rhoulihan/glidepath:<commit>`.
+- **New image.** A merge to `main` builds and deploys it, with `kubectl set image`. To deploy by hand, for example when Jenkins is down, run `make image`, then `kubectl -n glidepath set image deployment/glidepath glidepath=docker.io/rhoulihan/glidepath:<commit>`.
 - **Manifest change.** Run `make deploy`. It reads the live image from the cluster and applies the manifests with server-side apply, as the field manager `glidepath-make-deploy`. The image stays as CI set it.
 
 Do not run `kubectl apply -k deploy/` yourself. The `newTag` in `deploy/kustomization.yaml` is only a fallback, and it is usually older than the live image:
