@@ -68,7 +68,7 @@ To merge a complete ticket:
 | [GP-13](M3/GP-13-categories-DONE.md) | M3 | Categories page (US1) |
 | [GP-14](M3/GP-14-etfs-DONE.md) | M3 | ETFs page (US2) |
 | [GP-15](M3/GP-15-purchases-DONE.md) | M3 | Purchases page (US3) |
-| [GP-16](M3/GP-16-live-data-entry.md) | M3 | Live data entry and restore test |
+| [GP-16](M3/GP-16-live-data-entry-DONE.md) | M3 | Live data entry and restore test |
 | [GP-17](M3/GP-17-ticker-check-DONE.md) | M3 | Check the ticker with EODHD when an ETF is added |
 | [GP-18](M4/GP-18-domain-spread-DONE.md) | M4 | Domain spread |
 | [GP-19](M4/GP-19-spread-page-DONE.md) | M4 | Spread page (US4) |
@@ -91,7 +91,7 @@ To merge a complete ticket:
 ## To verify during the build
 
 - ~~EODHD client: test against the real API.~~ Done in GP-09 on 2026-12-30: the URL format, the `date` and `close` fields, the `XETRA` exchange code and the plain decimal numbers match. The response is the fixture `internal/prices/testdata/eodhd_eod.json`.
-- Backup: check that the Glidepath volume appears in the Longhorn backups. Do one restore test at the end of M3, when the database holds the purchases: restore to a new volume, start the app on it, check the dashboard.
+- ~~Backup: check that the Glidepath volume appears in the Longhorn backups. Do one restore test at the end of M3, when the database holds the purchases: restore to a new volume, start the app on it, check the dashboard.~~ Done in GP-16 on 2027-01-02, after the infra project fixed a mergerfs fault on the NAS that hid new backup volumes from Longhorn.
 
 - ~~TLS: copy the Ingress or IngressRoute pattern from `homepage.houli.eu` or `grafana.houli.eu`. Check that `https://glidepath.houli.eu` shows a valid certificate.~~ Done in GP-7 on 2026-12-31: Traefik serves the `houli-eu-wildcard` certificate by default, and `https://glidepath.houli.eu` shows it as valid.
 
@@ -101,5 +101,5 @@ None.
 
 ## Constraints to keep in view
 
-- The EODHD free plan keeps one year of history. The backfill to March 2026 must run before March 2027.
+- ~~The EODHD free plan keeps one year of history. The backfill to March 2026 must run before March 2027.~~ Done in GP-16 on 2026-12-31: the first purchase is dated 17 April 2026, and its prices are stored.
 - The EODHD free plan allows 1 key and 20 calls a day. The live app, local dev work and any CI test share them. The live fetcher uses about 1 call for each ETF each day, plus retries. `make test-live` uses 1 call. A local run with ETFs in its database makes calls at startup; to run locally with no calls, start it with `GLIDEPATH_EODHD_API_KEY=` set to empty.

@@ -43,4 +43,4 @@ A native `<select>` shows the text of the selected option, so the list and the c
 ## References
 
 - [GP-15 Purchases page (US3)](../M3/GP-15-purchases-DONE.md)
-- [GP-16 Live data entry and restore test](../M3/GP-16-live-data-entry.md)
+- [GP-16 Live data entry and restore test](../M3/GP-16-live-data-entry-DONE.md)

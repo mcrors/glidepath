@@ -435,7 +435,7 @@ Xetra holidays are not in the rule. On a holiday, the fetcher makes one call tha
 
 ### Backfill deadline
 
-The EODHD free plan keeps one year of history. A run with the March 2026 purchases entered must happen before March 2027.
+The EODHD free plan keeps one year of history. A run with the first purchase entered must happen within a year of it. The first purchase is dated 17 April 2026, and GP-16 stored its prices on 31 December 2026.
 
 ## Pages and routes
 
@@ -692,7 +692,7 @@ The cluster already has cert-manager. It issues certificates for other `houli.eu
 
 ## Build order and milestones
 
-The EODHD free plan loses the March 2026 prices in March 2027. The fetcher must run in the cluster, with the purchases entered, before then. This moves price fetch ahead of the PRD story order.
+The EODHD free plan loses the prices of the first purchase, dated 17 April 2026, in April 2027. The fetcher must run in the cluster, with the purchases entered, before then. This moves price fetch ahead of the PRD story order.
 
 | # | Milestone | Content |
 | --- | --- | --- |
@@ -704,5 +704,5 @@ The EODHD free plan loses the March 2026 prices in March 2027. The fetcher must 
 | M6 | Value over time | Domain `ValueSeries` with tests, then US6 and the chart. |
 
 - **M1 first.** The first deploy has the most unknowns: the image, Longhorn, Traefik and cert-manager. After M1, each milestone is only a new deploy.
-- **M2 and M3 before the calculations.** After M3, the March 2026 prices are in the database, and the deadline no longer applies.
+- **M2 and M3 before the calculations.** After M3, the prices back to the first purchase are in the database, and the deadline no longer applies.
 - **Target date.** M3 ends by 1 Feb 2027. This gives one month of margin if the EODHD API does not behave as this document expects.

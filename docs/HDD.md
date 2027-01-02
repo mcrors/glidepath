@@ -62,7 +62,7 @@ Daily closing prices come from the EODHD free plan. A goroutine inside the app f
 - **Source.** The [EODHD free plan](https://eodhd.com/pricing) gives end-of-day prices for each ETF's Xetra listing. It allows 20 calls a day and one year of history. Glidepath needs one to five calls a day.
 - **Interface.** The fetcher calls the source through one small interface. A change of provider touches one component only.
 - **Schedule.** The goroutine runs once a day and fetches only dates not already stored.
-- **Backfill.** The first run loads prices back to the first purchase in March 2026. It must run before March 2027, while that date is inside the one-year window. Stored prices do not depend on the window after that.
+- **Backfill.** The first run loads prices back to the first purchase, dated 17 April 2026. It must run before April 2027, while that date is inside the one-year window. It ran on 31 December 2026. Stored prices do not depend on the window after that.
 - **Failure.** A failed fetch leaves stored prices untouched, and the UI shows the date of the latest price.
 
 ## Deployment and access

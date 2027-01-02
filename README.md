@@ -8,7 +8,7 @@ Glidepath tracks a passive ETF portfolio and tells you how to split each new con
 | --- | --- | --- |
 | M1 | Walking skeleton on k3s | Live at `https://glidepath.houli.eu` since 31 Dec 2026. The CI/CD pipeline (GP-6) is open. |
 | M2 | Prices from EODHD, fetcher, price status card | Done |
-| M3 | Categories, ETFs and purchases pages, ticker check, live data entry | Code done. The live data entry (GP-16) is next. |
+| M3 | Categories, ETFs and purchases pages, ticker check, live data entry | Done. The real holdings are live, and a Longhorn backup restores them. |
 | M4 | Spread page | Done |
 | M5 | Performance | Done |
 | M6 | Price refetch, dashboard tabs, value chart | Next |

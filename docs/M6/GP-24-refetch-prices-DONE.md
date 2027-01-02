@@ -66,4 +66,4 @@ POST /etfs/{id}/refetch
 
 - [GP-17 Check the ticker with EODHD](../M3/GP-17-ticker-check-DONE.md)
 - [GP-23 Fetch only when a new close can exist](../M5/GP-23-fetch-expected-close-DONE.md)
-- [GP-16 Live data entry and restore test](../M3/GP-16-live-data-entry.md)
+- [GP-16 Live data entry and restore test](../M3/GP-16-live-data-entry-DONE.md)
